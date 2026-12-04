@@ -1,0 +1,19 @@
+{
+  // TypeScript settings. Bun runs .ts files directly, so this file is only
+  // used by your editor (VS Code) and by "bun run typecheck" to find mistakes.
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"], // DOM = browser types like document, HTMLInputElement
+    "jsx": "react-jsx",
+    "types": ["bun"], // Bun types like Bun.password and Bun.build
+    "strict": true, // turn on all the helpful type checks
+    "noEmit": true, // Bun runs the code; tsc only checks it
+    "verbatimModuleSyntax": true, // type-only imports must use "import type"
+    "skipLibCheck": true
+  },
+  "include": ["backend/**/*.ts", "frontend/src/**/*.ts", "frontend/src/**/*.tsx", "frontend/vite.config.ts"],
+  "exclude": ["node_modules"]
+}
