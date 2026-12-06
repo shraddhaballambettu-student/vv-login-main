@@ -1,10 +1,7 @@
-import { GoogleOAuthProvider } from "@react-oauth/google";
 import { useState } from "react";
 import type { PublicUser } from "./types";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
-
-const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? "";
 
 export default function App() {
   const [user] = useState<PublicUser | null>(() => {
@@ -23,7 +20,7 @@ export default function App() {
   const page = isDashboard ? (
     user ? <DashboardPage initialUser={user} /> : null
   ) : (
-    <LoginPage googleClientId={googleClientId} />
+    <LoginPage />
   );
 
   if (isDashboard && !user) {
@@ -31,9 +28,5 @@ export default function App() {
     return null;
   }
 
-  return googleClientId ? (
-    <GoogleOAuthProvider clientId={googleClientId}>{page}</GoogleOAuthProvider>
-  ) : (
-    page
-  );
+  return page;
 }

@@ -6,7 +6,7 @@ A simple example project for students. You will build a web page where a user ca
 2. **Log in** with their email and password
 3. See a **dashboard** page and **log out**
 
-**What you'll use:** React, CSS, **TypeScript**, **Bun**, **Express**, **MongoDB Atlas**, **Mongoose**, and optional Google sign-in
+**What you'll use:** React, CSS, **TypeScript**, **Bun**, **Express**, **MongoDB Atlas**, and **Mongoose**
 
 > 🟦 **What is TypeScript?** TypeScript is JavaScript with **types**. You write what kind of value something is (`name: string`, `age: number`), and your editor warns you about mistakes *before* you run the code, such as a typo in a field name or a missing value.
 
@@ -206,26 +206,45 @@ And these come **built into Bun**, so there's nothing extra to install:
 MONGODB_URI=mongodb+srv://student:MyPass123@cluster0.abcde.mongodb.net/vvlogin?retryWrites=true&w=majority
 PORT=3000
 SESSION_SECRET=replace-with-a-random-secret-at-least-32-characters-long
-GOOGLE_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
-VITE_GOOGLE_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
 ```
 
 Use a unique, random `SESSION_SECRET` of at least 32 bytes in `.env` and keep it private. If omitted, the app generates a temporary key and active sessions will be invalidated whenever the server restarts. In production, serve the app over HTTPS so session cookies are marked secure.
 
-### Optional — Enable Google sign-in
-
-Google sign-in stays disabled until you configure a Google OAuth **Web application** client ID:
-
-1. Create a Web application OAuth client in the [Google Cloud Console](https://console.cloud.google.com/apis/credentials).
-2. Add the app origins to **Authorized JavaScript origins**: `http://localhost:3000` for the combined app, and `http://localhost:5173` when using the Vite frontend.
-3. Set `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID` in the project-root `.env` to that same client ID, then restart the backend and frontend.
-4. Add your production HTTPS origin to the Google client before deployment.
-
-The browser client ID is public by design; Google identity tokens are verified by the backend against the configured audience, and an HttpOnly nonce cookie protects the sign-in flow. Do not put a Google client secret in frontend code. Google sign-up requires a department, while Google sign-in can link to an existing account with the same verified email. Checking **Remember me** extends the session to 30 days. Password recovery is not available until an email-based reset service is configured; the link explains this rather than claiming to send a reset.
+Profile resumes and certificates are stored as private files in the server's `private-uploads` directory (or the directory set with `PRIVATE_UPLOAD_DIR`). They are not served as public static files; downloads require the owning student's active session. Back up this directory alongside MongoDB, and use private, persistent storage when deploying the backend.
 
 > 💡 **Creating the file:** in VS Code, right-click `.env.example` → **Copy**, then right-click the empty space → **Paste**, then right-click the copy → **Rename** → type `.env`. Windows File Explorer can hide the extension and save it as `.env.txt` by mistake, so it's easiest to do this in VS Code.
 
 > ⚠️ **Never share or upload your `.env` file.** It contains your password. `.gitignore` already keeps it out of Git.
+
+---
+
+## 📈 Official opportunity updates
+
+The Career Hub reads verified opportunities from MongoDB. The daily sync currently checks:
+
+- ISRO's official current-opportunities listing.
+- UPSC's official active-examinations listing.
+- UPSC's official recruitment-advertisements listing.
+
+Listings without a verifiable application window or official links are retained as unverified and are not shown as open opportunities. No verified official internship source is configured yet, so the app does not invent internship listings.
+
+To run a sync manually from the project root, configure `MONGODB_URI` and run:
+
+```bash
+bun run opportunities:sync
+```
+
+For automatic updates independent of a local computer, enable GitHub Actions for the repository and ensure `.github/workflows/opportunity-sync.yml` is present on the default branch. The workflow runs daily at **02:15 UTC** and can also be started with **Actions → Daily official opportunity sync → Run workflow**. Add `MONGODB_URI` as a GitHub Actions repository secret. Email delivery additionally requires the `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` repository secrets. Do not put secret values in the workflow file.
+
+Set `OPPORTUNITY_ADMIN_EMAILS` on the web server to a comma-separated list of administrator account email addresses to enable the protected monitoring and manual-refresh panel. In-app alerts are enabled by default; email alerts require students to opt in and require working SMTP settings.
+
+---
+
+## 🧭 Career roadmap
+
+The Career Roadmap saves each student's selected goal, completed learning steps, saved learning searches, milestones and project plans to MongoDB under that student's account. Goal progress is kept when switching between goals. Skill gaps compare the selected track with skill names saved in the profile; they do not estimate proficiency.
+
+Learning links open clearly labelled YouTube search results rather than claiming a particular video, channel, duration or thumbnail has been verified. Students can select English, Hindi, Kannada, Tamil, Telugu or Malayalam search terms. Opportunity cards use only currently open records from the official-source Career Hub.
 
 ---
 
