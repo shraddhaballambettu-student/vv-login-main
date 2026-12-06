@@ -99,7 +99,33 @@ export interface IOpportunitySyncRun {
   inAppNotifications: number;
   emailsSent: number;
   emailFailures: number;
+  manualVerificationSources: number;
+  sourceResults: Array<{
+    sourceId: string;
+    sourceName: string;
+    url: string;
+    category: "government-jobs" | "private-jobs" | "internships" | "apprenticeships" | "company-careers";
+    mode: "automatic" | "manual-verification";
+    status: "success" | "manual-verification" | "failed" | "disabled";
+    checkedAt?: Date;
+    httpStatus?: number;
+    opportunitiesDiscovered: number;
+    message?: string;
+  }>;
   failedSources: Array<{ sourceName: string; url: string; error: string }>;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IOpportunitySourceConfig {
+  sourceId: string;
+  name: string;
+  url: string;
+  category: "government-jobs" | "private-jobs" | "internships" | "apprenticeships" | "company-careers";
+  enabled: boolean;
+  custom: boolean;
+  manualReason?: string;
+  createdBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -220,6 +246,26 @@ const opportunitySyncRunSchema = new Schema<IOpportunitySyncRun>({
   inAppNotifications: { type: Number, default: 0 },
   emailsSent: { type: Number, default: 0 },
   emailFailures: { type: Number, default: 0 },
+  manualVerificationSources: { type: Number, default: 0 },
+  sourceResults: {
+    type: [{
+      sourceId: { type: String, required: true },
+      sourceName: { type: String, required: true },
+      url: { type: String, required: true },
+      category: {
+        type: String,
+        enum: ["government-jobs", "private-jobs", "internships", "apprenticeships", "company-careers"],
+        required: true,
+      },
+      mode: { type: String, enum: ["automatic", "manual-verification"], required: true },
+      status: { type: String, enum: ["success", "manual-verification", "failed", "disabled"], required: true },
+      checkedAt: Date,
+      httpStatus: Number,
+      opportunitiesDiscovered: { type: Number, default: 0 },
+      message: { type: String, maxlength: 500 },
+    }],
+    default: [],
+  },
   failedSources: {
     type: [{
       sourceName: { type: String, required: true },
@@ -229,6 +275,23 @@ const opportunitySyncRunSchema = new Schema<IOpportunitySyncRun>({
     default: [],
   },
 }, { timestamps: true });
+
+const opportunitySourceConfigSchema = new Schema<IOpportunitySourceConfig>({
+  sourceId: { type: String, required: true, trim: true, maxlength: 100 },
+  name: { type: String, required: true, trim: true, maxlength: 160 },
+  url: { type: String, required: true, trim: true, maxlength: 2048 },
+  category: {
+    type: String,
+    enum: ["government-jobs", "private-jobs", "internships", "apprenticeships", "company-careers"],
+    required: true,
+  },
+  enabled: { type: Boolean, default: true },
+  custom: { type: Boolean, default: true },
+  manualReason: { type: String, trim: true, maxlength: 500 },
+  createdBy: { type: Schema.Types.ObjectId, ref: "User" },
+}, { timestamps: true });
+
+opportunitySourceConfigSchema.index({ sourceId: 1 }, { unique: true });
 
 const opportunityNotificationSchema = new Schema<IOpportunityNotification>({
   user: { type: Schema.Types.ObjectId, ref: "User", required: true },
@@ -253,4 +316,5 @@ export const Community = mongoose.model<ICommunity>("Community", communitySchema
 export const CampusPost = mongoose.model<ICampusPost>("CampusPost", campusPostSchema);
 export const Opportunity = mongoose.model<IOpportunity>("Opportunity", opportunitySchema);
 export const OpportunitySyncRun = mongoose.model<IOpportunitySyncRun>("OpportunitySyncRun", opportunitySyncRunSchema);
+export const OpportunitySourceConfig = mongoose.model<IOpportunitySourceConfig>("OpportunitySourceConfig", opportunitySourceConfigSchema);
 export const OpportunityNotification = mongoose.model<IOpportunityNotification>("OpportunityNotification", opportunityNotificationSchema);

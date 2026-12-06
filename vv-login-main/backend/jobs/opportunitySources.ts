@@ -5,10 +5,21 @@ export interface OfficialOpportunitySource {
   name: string;
   url: string;
   hosts: string[];
+  category: OpportunitySourceCategory;
+  mode: "automatic" | "manual-verification";
+  manualReason?: string;
+  enabled?: boolean;
   applicationUrl?: string;
   applicationHosts?: string[];
-  parser: (html: string, now: Date) => DiscoveredOpportunity[];
+  parser?: (html: string, now: Date) => DiscoveredOpportunity[];
 }
+
+export type OpportunitySourceCategory =
+  | "government-jobs"
+  | "private-jobs"
+  | "internships"
+  | "apprenticeships"
+  | "company-careers";
 
 export interface DiscoveredOpportunity {
   sourceKey: string;
@@ -34,6 +45,26 @@ export interface DiscoveredOpportunity {
 const isroHosts = ["www.isro.gov.in"];
 const upscHosts = ["upsc.gov.in", "www.upsc.gov.in"];
 const upscApplicationHosts = ["upsconline.nic.in", "www.upsconline.nic.in"];
+
+function manualPortal(
+  id: string,
+  name: string,
+  url: string,
+  category: OpportunitySourceCategory,
+  manualReason = "No source-specific vacancy parser has been validated; listings require manual verification.",
+  additionalHosts: string[] = []
+): OfficialOpportunitySource {
+  const host = new URL(url).hostname.toLowerCase();
+  return {
+    id,
+    name,
+    url,
+    category,
+    hosts: [...new Set([host, ...additionalHosts])],
+    mode: "manual-verification",
+    manualReason,
+  };
+}
 
 function stripMarkup(value: string): string {
   return value
@@ -233,6 +264,8 @@ export const officialOpportunitySources: OfficialOpportunitySource[] = [
     name: "ISRO Current Opportunities",
     url: "https://www.isro.gov.in/ViewAllOpportunities.html",
     hosts: isroHosts,
+    category: "government-jobs",
+    mode: "automatic",
     parser: parseIsroOpportunities,
   },
   {
@@ -240,6 +273,8 @@ export const officialOpportunitySources: OfficialOpportunitySource[] = [
     name: "UPSC Active Examinations",
     url: "https://upsc.gov.in/active-examinations/",
     hosts: upscHosts,
+    category: "government-jobs",
+    mode: "automatic",
     applicationUrl: "https://upsconline.nic.in/",
     applicationHosts: upscApplicationHosts,
     parser: parseUpscExaminations,
@@ -249,10 +284,39 @@ export const officialOpportunitySources: OfficialOpportunitySource[] = [
     name: "UPSC Recruitment Advertisements",
     url: "https://upsc.gov.in/advertisements/",
     hosts: upscHosts,
+    category: "government-jobs",
+    mode: "automatic",
     applicationUrl: "https://upsconline.nic.in/",
     applicationHosts: upscApplicationHosts,
     parser: parseUpscRecruitment,
   },
+  manualPortal("portal-ncs", "National Career Service", "https://www.ncs.gov.in/", "government-jobs", "The reachable page does not expose a validated vacancy listing to the monitor.", ["ncs.gov.in"]),
+  manualPortal("portal-employment-news", "Employment News", "https://employmentnews.gov.in/", "government-jobs", "The official TLS certificate failed validation during the source check."),
+  manualPortal("portal-upsc-home", "UPSC", "https://upsc.gov.in/", "government-jobs", "The dedicated UPSC examination and recruitment pages are checked separately.", ["www.upsc.gov.in"]),
+  manualPortal("portal-ssc", "Staff Selection Commission", "https://ssc.gov.in/", "government-jobs"),
+  manualPortal("portal-ibps", "Institute of Banking Personnel Selection", "https://www.ibps.in/", "government-jobs"),
+  manualPortal("portal-sbi-careers", "SBI Careers", "https://sbi.co.in/web/careers", "government-jobs", "The careers page redirects to a newer SBI domain; a vacancy parser is not yet validated.", ["sbi.bank.in"]),
+  manualPortal("portal-indian-railways", "Indian Railways", "https://indianrailways.gov.in/", "government-jobs"),
+  manualPortal("portal-isro-careers", "ISRO Careers", "https://www.isro.gov.in/Careers.html", "government-jobs", "The separate ISRO opportunities listing is parsed by the existing ISRO source."),
+  manualPortal("portal-drdo", "Defence Research and Development Organisation", "https://www.drdo.gov.in/", "government-jobs", "The portal redirects to a localized host and needs a verified listing parser.", ["xn--m1b0a2bb8esed.xn--11b7cb3a6a.xn--h2brj9c"]),
+  manualPortal("portal-india-post", "India Post", "https://www.indiapost.gov.in/", "government-jobs"),
+  manualPortal("portal-aicte-internship", "AICTE Internship Portal", "https://internship.aicte-india.org/", "internships"),
+  manualPortal("portal-pm-internship", "Prime Minister Internship Scheme", "https://pminternship.mca.gov.in/", "internships", "The public page is accessible, but matching and application details require a verified public listings parser."),
+  manualPortal("portal-nats", "National Apprenticeship Training Scheme", "https://nats.education.gov.in/", "apprenticeships"),
+  manualPortal("portal-apprenticeship-india", "Apprenticeship India", "https://www.apprenticeshipindia.gov.in/", "apprenticeships"),
+  manualPortal("portal-meity-internship", "MeitY Internship", "https://intern.meity.gov.in/", "internships", "The portal redirects to sign-in; vacancy data is not publicly available to the monitor."),
+  manualPortal("portal-niti-internship", "NITI Aayog Internship", "https://workforindia.niti.gov.in/intern/InternshipEntry/", "internships", "The supplied endpoint failed TLS certificate validation."),
+  manualPortal("portal-dpiit-internship", "DPIIT Internship Scheme", "https://apps.dpiit.gov.in/internship/", "internships"),
+  manualPortal("portal-moef-internship", "MoEFCC Internship", "https://www.portals.moef.gov.in/internship/", "internships", "The supplied host failed TLS certificate validation."),
+  manualPortal("portal-swayamplus", "SWAYAM Plus", "https://swayamplus.education.gov.in/", "internships", "This is a learning portal, not a verified vacancy feed; no jobs or internships are inferred from courses."),
+  manualPortal("company-tcs", "TCS Careers", "https://www.tcs.com/careers", "company-careers", "The careers page returned HTTP 403 to the monitor; manual source verification is required."),
+  manualPortal("company-infosys", "Infosys Careers", "https://www.infosys.com/careers/", "company-careers", "The careers page returned HTTP 403 to the monitor; manual source verification is required."),
+  manualPortal("company-wipro", "Wipro Careers", "https://careers.wipro.com/", "company-careers"),
+  manualPortal("company-accenture", "Accenture Careers India", "https://www.accenture.com/in-en/careers", "company-careers"),
+  manualPortal("company-amazon", "Amazon Jobs", "https://www.amazon.jobs/", "company-careers"),
+  manualPortal("company-google", "Google Careers", "https://www.google.com/about/careers/applications/", "company-careers"),
+  manualPortal("company-microsoft", "Microsoft Careers", "https://careers.microsoft.com/", "company-careers"),
+  manualPortal("company-ibm", "IBM Careers", "https://www.ibm.com/careers", "company-careers"),
 ];
 
 export { parseOfficialDate };

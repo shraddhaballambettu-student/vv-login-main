@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  officialOpportunitySources,
   parseIsroOpportunities,
   parseOfficialDate,
   parseUpscExaminations,
@@ -7,6 +8,46 @@ import {
 } from "./opportunitySources";
 
 describe("official opportunity source parsers", () => {
+  test("registers the requested portals for monitoring without treating them as vacancy listings", () => {
+    const manualSources = officialOpportunitySources.filter((source) => source.mode === "manual-verification");
+    const requestedPortals = [
+      "https://www.ncs.gov.in/",
+      "https://employmentnews.gov.in/",
+      "https://upsc.gov.in/",
+      "https://ssc.gov.in/",
+      "https://www.ibps.in/",
+      "https://sbi.co.in/web/careers",
+      "https://indianrailways.gov.in/",
+      "https://www.isro.gov.in/Careers.html",
+      "https://www.drdo.gov.in/",
+      "https://www.indiapost.gov.in/",
+      "https://internship.aicte-india.org/",
+      "https://pminternship.mca.gov.in/",
+      "https://nats.education.gov.in/",
+      "https://www.apprenticeshipindia.gov.in/",
+      "https://intern.meity.gov.in/",
+      "https://workforindia.niti.gov.in/intern/InternshipEntry/",
+      "https://apps.dpiit.gov.in/internship/",
+      "https://www.portals.moef.gov.in/internship/",
+      "https://swayamplus.education.gov.in/",
+      "https://www.tcs.com/careers",
+      "https://www.infosys.com/careers/",
+      "https://careers.wipro.com/",
+      "https://www.accenture.com/in-en/careers",
+      "https://www.amazon.jobs/",
+      "https://www.google.com/about/careers/applications/",
+      "https://careers.microsoft.com/",
+      "https://www.ibm.com/careers",
+    ];
+
+    expect(manualSources).toHaveLength(requestedPortals.length);
+    for (const url of requestedPortals) {
+      const source = manualSources.find((item) => item.url === url);
+      expect(source).toBeDefined();
+      expect(source?.parser).toBeUndefined();
+    }
+  });
+
   test("parses a supported date and rejects invalid calendar dates", () => {
     expect(parseOfficialDate("19 Nov 2099", true)?.toISOString()).toBe("2099-11-19T18:29:59.000Z");
     expect(parseOfficialDate("27/11/2099")?.toISOString()).toBe("2099-11-27T06:30:00.000Z");

@@ -220,13 +220,13 @@ Profile resumes and certificates are stored as private files in the server's `pr
 
 ## 📈 Official opportunity updates
 
-The Career Hub reads verified opportunities from MongoDB. The daily sync currently checks:
+The Career Hub reads verified opportunities from MongoDB. The source registry includes the requested Indian government recruitment, internship/apprenticeship and company career portals. Every daily run records per-portal availability and parser status.
 
-- ISRO's official current-opportunities listing.
-- UPSC's official active-examinations listing.
-- UPSC's official recruitment-advertisements listing.
+Only the ISRO current-opportunities, UPSC active-examinations and UPSC recruitment-advertisements pages currently have source-specific automatic parsers. The other registered portals are monitored in **manual verification** mode until a public listing format and its official application links can be validated. A reachable careers homepage is not treated as an open vacancy feed. Portals that require login, block automated access, fail TLS validation or expose no public vacancy details are reported in the admin source status rather than counted as successful vacancy imports.
 
-Listings without a verifiable application window or official links are retained as unverified and are not shown as open opportunities. No verified official internship source is configured yet, so the app does not invent internship listings.
+Only listings with an official source, verifiable links and a valid application window are shown as open. Internship and apprenticeship records are not created from portal names or course pages; they will appear only after a source-specific parser is validated against actual official listings. Expired records are closed, source keys prevent duplicates, and each sync stores source checks and update timestamps.
+
+Administrators can review the registry, add public HTTPS portals for manual verification, and enable or disable monitoring in Career Hub's admin panel. Newly added portals are disabled until reviewed. Adding a portal does not create opportunities or automatically grant it a parser.
 
 To run a sync manually from the project root, configure `MONGODB_URI` and run:
 
@@ -234,7 +234,7 @@ To run a sync manually from the project root, configure `MONGODB_URI` and run:
 bun run opportunities:sync
 ```
 
-For automatic updates independent of a local computer, enable GitHub Actions for the repository and ensure `.github/workflows/opportunity-sync.yml` is present on the default branch. The workflow runs daily at **02:15 UTC** and can also be started with **Actions → Daily official opportunity sync → Run workflow**. Add `MONGODB_URI` as a GitHub Actions repository secret. Email delivery additionally requires the `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` repository secrets. Do not put secret values in the workflow file.
+For automatic updates independent of a local computer, enable GitHub Actions for the repository and ensure `.github/workflows/opportunity-sync.yml` is present on the default branch. The workflow checks configured source pages daily at **02:15 UTC** and can also be started with **Actions → Daily official opportunity sync → Run workflow**. Add `MONGODB_URI` as a GitHub Actions repository secret. Email delivery additionally requires the `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` repository secrets. Do not put secret values in the workflow file.
 
 Set `OPPORTUNITY_ADMIN_EMAILS` on the web server to a comma-separated list of administrator account email addresses to enable the protected monitoring and manual-refresh panel. In-app alerts are enabled by default; email alerts require students to opt in and require working SMTP settings.
 

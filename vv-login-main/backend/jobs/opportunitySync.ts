@@ -4,6 +4,7 @@ import User from "../models/User";
 import {
   Opportunity,
   OpportunityNotification,
+  OpportunitySourceConfig,
   OpportunitySyncRun,
 } from "../models/Ecosystem";
 import {
@@ -29,7 +30,11 @@ function hostIsAllowed(url: string, hosts: string[]): boolean {
   }
 }
 
-async function fetchOfficialPage(url: string, hosts: string[]): Promise<string> {
+async function fetchOfficialPage(
+  url: string,
+  hosts: string[],
+  timeoutMs = requestTimeoutMs
+): Promise<{ html: string; httpStatus: number }> {
   if (!hostIsAllowed(url, hosts)) throw new Error("Source URL is not on its HTTPS official-host allowlist.");
   const response = await fetch(url, {
     headers: {
@@ -37,7 +42,7 @@ async function fetchOfficialPage(url: string, hosts: string[]): Promise<string> 
       "User-Agent": "VVPortal-OpportunityMonitor/1.0 (+official-source monitoring)",
     },
     redirect: "follow",
-    signal: AbortSignal.timeout(requestTimeoutMs),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error(`Official source returned HTTP ${response.status}.`);
   if (!hostIsAllowed(response.url, hosts)) throw new Error("Official source redirected outside its allowlist.");
@@ -49,7 +54,67 @@ async function fetchOfficialPage(url: string, hosts: string[]): Promise<string> 
   if (contentLength > 5 * 1024 * 1024) throw new Error("Official listing exceeded the 5 MB limit.");
   const html = await response.text();
   if (html.length > 5 * 1024 * 1024) throw new Error("Official listing exceeded the 5 MB limit.");
-  return html;
+  return { html, httpStatus: response.status };
+}
+
+async function configuredSources(): Promise<OfficialOpportunitySource[]> {
+  const configs = await OpportunitySourceConfig.find().lean();
+  const configById = new Map(configs.map((config) => [config.sourceId, config]));
+  const builtInIds = new Set(officialOpportunitySources.map((source) => source.id));
+  const builtIn = officialOpportunitySources.map((source) => ({
+    ...source,
+    enabled: configById.get(source.id)?.enabled ?? true,
+  }));
+  const custom = configs
+    .filter((config) => config.custom && !builtInIds.has(config.sourceId))
+    .map((config): OfficialOpportunitySource => ({
+      id: config.sourceId,
+      name: config.name,
+      url: config.url,
+      hosts: [new URL(config.url).hostname.toLowerCase()],
+      category: config.category,
+      mode: "manual-verification",
+      manualReason: config.manualReason ?? "Custom sources require an approved source-specific parser before automatic listing ingestion.",
+      enabled: config.enabled,
+    }));
+  return [...builtIn, ...custom];
+}
+
+async function checkManualSource(source: OfficialOpportunitySource) {
+  const checkedAt = new Date();
+  try {
+    const checked = await fetchOfficialPage(source.url, source.hosts, 8_000);
+    return {
+      result: {
+        sourceId: source.id,
+        sourceName: source.name,
+        url: source.url,
+        category: source.category,
+        mode: source.mode,
+        status: "manual-verification" as const,
+        checkedAt,
+        httpStatus: checked.httpStatus,
+        opportunitiesDiscovered: 0,
+        message: source.manualReason ?? "Portal reachable; listings still require manual verification.",
+      },
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Source check failed.";
+    return {
+      result: {
+        sourceId: source.id,
+        sourceName: source.name,
+        url: source.url,
+        category: source.category,
+        mode: source.mode,
+        status: "failed" as const,
+        checkedAt,
+        opportunitiesDiscovered: 0,
+        message: message.slice(0, 500),
+      },
+      error: message.slice(0, 500),
+    };
+  }
 }
 
 async function verifyOfficialLink(url: string, hosts: string[]): Promise<boolean> {
@@ -263,7 +328,12 @@ export async function runOpportunitySync(): Promise<InstanceType<typeof Opportun
   const startedAt = new Date();
   let run: InstanceType<typeof OpportunitySyncRun>;
   try {
-    await Promise.all([Opportunity.init(), OpportunityNotification.init(), OpportunitySyncRun.init()]);
+    await Promise.all([
+      Opportunity.init(),
+      OpportunityNotification.init(),
+      OpportunitySourceConfig.init(),
+      OpportunitySyncRun.init(),
+    ]);
     run = new OpportunitySyncRun({
       startedAt,
       status: "failed",
@@ -277,6 +347,8 @@ export async function runOpportunitySync(): Promise<InstanceType<typeof Opportun
       inAppNotifications: 0,
       emailsSent: 0,
       emailFailures: 0,
+      manualVerificationSources: 0,
+      sourceResults: [],
       failedSources: [],
     });
     await run.save();
@@ -286,13 +358,55 @@ export async function runOpportunitySync(): Promise<InstanceType<typeof Opportun
   }
 
   try {
-    for (const source of officialOpportunitySources) {
-      run.sourcesChecked += 1;
+    const sources = await configuredSources();
+    const enabledSources = sources.filter((source) => source.enabled !== false);
+    run.sourcesChecked = enabledSources.length;
+    for (const source of sources.filter((item) => item.enabled === false)) {
+      run.sourceResults.push({
+          sourceId: source.id,
+          sourceName: source.name,
+          url: source.url,
+          category: source.category,
+          mode: source.mode,
+          status: "disabled",
+          opportunitiesDiscovered: 0,
+          message: "Source monitoring is disabled by an administrator.",
+        });
+    }
+
+    const manualSources = enabledSources.filter((source) => source.mode === "manual-verification");
+    run.manualVerificationSources = manualSources.length;
+    let manualSourceIndex = 0;
+    await Promise.all(Array.from({ length: Math.min(5, manualSources.length) }, async () => {
+      while (manualSourceIndex < manualSources.length) {
+        const source = manualSources[manualSourceIndex++];
+        if (!source) return;
+        const check = await checkManualSource(source);
+        run.sourceResults.push(check.result);
+        if (check.error) {
+          run.failedSources.push({ sourceName: source.name, url: source.url, error: check.error });
+        }
+      }
+    }));
+
+    for (const source of enabledSources.filter((item) => item.mode === "automatic")) {
       try {
-        const html = await fetchOfficialPage(source.url, source.hosts);
-        const candidates = source.parser(html, new Date());
+        if (!source.parser) throw new Error("Automatic source has no validated listing parser.");
+        const checked = await fetchOfficialPage(source.url, source.hosts);
+        const candidates = source.parser(checked.html, new Date());
         run.successfulSources += 1;
         run.opportunitiesDiscovered += candidates.length;
+        run.sourceResults.push({
+          sourceId: source.id,
+          sourceName: source.name,
+          url: source.url,
+          category: source.category,
+          mode: source.mode,
+          status: "success",
+          checkedAt: new Date(),
+          httpStatus: checked.httpStatus,
+          opportunitiesDiscovered: candidates.length,
+        });
         for (const candidate of candidates) {
           try {
             if (candidate.status === "verification-required") run.verificationFailures += 1;
@@ -329,6 +443,17 @@ export async function runOpportunitySync(): Promise<InstanceType<typeof Opportun
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : "Source check failed.";
+        run.sourceResults.push({
+          sourceId: source.id,
+          sourceName: source.name,
+          url: source.url,
+          category: source.category,
+          mode: source.mode,
+          status: "failed",
+          checkedAt: new Date(),
+          opportunitiesDiscovered: 0,
+          message: message.slice(0, 500),
+        });
         run.failedSources.push({ sourceName: source.name, url: source.url, error: message.slice(0, 500) });
       }
     }
@@ -347,9 +472,10 @@ export async function runOpportunitySync(): Promise<InstanceType<typeof Opportun
     );
     run.expiredOpportunities = expired.modifiedCount;
     run.finishedAt = now;
-    run.status = run.successfulSources === 0
-      ? "failed"
-      : run.failedSources.length ? "partial" : "success";
+    const manualChecksSucceeded = run.sourceResults.some((result) => result.status === "manual-verification");
+    run.status = run.successfulSources > 0
+      ? run.failedSources.length || run.manualVerificationSources ? "partial" : "success"
+      : manualChecksSucceeded ? "partial" : "failed";
     await run.save();
     return run;
   } catch (error) {
@@ -378,6 +504,7 @@ export async function runOpportunitySyncCli(): Promise<void> {
       status: run.status,
       sourcesChecked: run.sourcesChecked,
       successfulSources: run.successfulSources,
+      manualVerificationSources: run.manualVerificationSources,
       opportunitiesDiscovered: run.opportunitiesDiscovered,
       newOpportunities: run.newOpportunities,
       updatedOpportunities: run.updatedOpportunities,

@@ -48,9 +48,31 @@ interface OpportunityNotificationItem {
 interface OpportunityMonitorStatus {
   lastSuccessfulUpdateAt?: string | null;
   nextScheduledAt?: string;
-  sources?: Array<{ id: string; name: string; url: string }>;
+  sources?: Array<{
+    id: string;
+    name: string;
+    url: string;
+    category: string;
+    mode: "automatic" | "manual-verification";
+    manualReason?: string | null;
+    enabled: boolean;
+    lastCheck?: {
+      status: string;
+      checkedAt?: string;
+      httpStatus?: number;
+      opportunitiesDiscovered: number;
+      message?: string;
+    } | null;
+  }>;
   recentRuns?: Array<Record<string, unknown>>;
 }
+
+type OpportunitySourceCategory =
+  | "government-jobs"
+  | "private-jobs"
+  | "internships"
+  | "apprenticeships"
+  | "company-careers";
 
 interface PendingCertificate {
   key: string;
@@ -178,6 +200,10 @@ export default function DashboardPage({ initialUser }: { initialUser: PublicUser
   const [lastOpportunityUpdate, setLastOpportunityUpdate] = useState<string | null>(null);
   const [opportunityMonitor, setOpportunityMonitor] = useState<OpportunityMonitorStatus | null>(null);
   const [refreshingOpportunities, setRefreshingOpportunities] = useState(false);
+  const [sourceFormSaving, setSourceFormSaving] = useState(false);
+  const [newSourceName, setNewSourceName] = useState("");
+  const [newSourceUrl, setNewSourceUrl] = useState("");
+  const [newSourceCategory, setNewSourceCategory] = useState<OpportunitySourceCategory>("government-jobs");
   const [opportunityNotifications, setOpportunityNotifications] = useState<OpportunityNotificationItem[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState("");
@@ -385,6 +411,53 @@ export default function DashboardPage({ initialUser }: { initialUser: PublicUser
       setOpportunitiesError(error instanceof Error ? error.message : "Could not refresh official sources.");
     } finally {
       setRefreshingOpportunities(false);
+    }
+  }
+
+  async function addOpportunitySource(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sourceFormSaving) return;
+    setSourceFormSaving(true);
+    setOpportunitiesError("");
+    try {
+      const response = await fetch("/api/admin/opportunities/sources", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newSourceName, url: newSourceUrl, category: newSourceCategory }),
+      });
+      if (response.status === 401) {
+        redirectToLogin();
+        return;
+      }
+      const result = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(result.message ?? "Could not add the official source.");
+      setNewSourceName("");
+      setNewSourceUrl("");
+      await loadOpportunityMonitor();
+    } catch (error) {
+      setOpportunitiesError(error instanceof Error ? error.message : "Could not add the official source.");
+    } finally {
+      setSourceFormSaving(false);
+    }
+  }
+
+  async function setOpportunitySourceEnabled(sourceId: string, enabled: boolean) {
+    setOpportunitiesError("");
+    try {
+      const response = await fetch(`/api/admin/opportunities/sources/${encodeURIComponent(sourceId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled }),
+      });
+      if (response.status === 401) {
+        redirectToLogin();
+        return;
+      }
+      const result = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(result.message ?? "Could not update source availability.");
+      await loadOpportunityMonitor();
+    } catch (error) {
+      setOpportunitiesError(error instanceof Error ? error.message : "Could not update source availability.");
     }
   }
 
@@ -1151,15 +1224,13 @@ export default function DashboardPage({ initialUser }: { initialUser: PublicUser
                   {opportunityMonitor ? (
                     <>
                       <p>Last successful update: {opportunityMonitor.lastSuccessfulUpdateAt ? formatOpportunityDate(opportunityMonitor.lastSuccessfulUpdateAt) : "None recorded"} · Next scheduled: {formatOpportunityDate(opportunityMonitor.nextScheduledAt)}</p>
-                      <div className="opportunity-monitor-sources">
-                        {opportunityMonitor.sources?.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noreferrer">{source.name}</a>)}
-                      </div>
                       {opportunityMonitor.recentRuns?.[0] && (
                         <div className="opportunity-monitor-metrics">
                           {[
                             ["Run status", opportunityMonitor.recentRuns[0].status],
                             ["Sources checked", opportunityMonitor.recentRuns[0].sourcesChecked],
                             ["Sources succeeded", opportunityMonitor.recentRuns[0].successfulSources],
+                            ["Manual verification", opportunityMonitor.recentRuns[0].manualVerificationSources],
                             ["Discovered", opportunityMonitor.recentRuns[0].opportunitiesDiscovered],
                             ["New", opportunityMonitor.recentRuns[0].newOpportunities],
                             ["Verification issues", opportunityMonitor.recentRuns[0].verificationFailures],
@@ -1179,6 +1250,48 @@ export default function DashboardPage({ initialUser }: { initialUser: PublicUser
                       )}
                     </>
                   ) : <p>Monitoring runs will appear after the first scheduled or manual update.</p>}
+                  <div className="opportunity-source-registry">
+                    <div className="opportunity-registry-heading">
+                      <div><h4>Official source registry</h4><p>Only sources with validated parsers can publish vacancies. Other portals are checked for access and flagged for manual verification.</p></div>
+                    </div>
+                    <form className="opportunity-source-form" onSubmit={(event) => void addOpportunitySource(event)}>
+                      <label>Portal name<input required maxLength={160} value={newSourceName} onChange={(event) => setNewSourceName(event.target.value)} /></label>
+                      <label>Official HTTPS URL<input required type="url" value={newSourceUrl} onChange={(event) => setNewSourceUrl(event.target.value)} placeholder="https://careers.example.com/" /></label>
+                      <label>Category
+                        <select value={newSourceCategory} onChange={(event) => setNewSourceCategory(event.target.value as OpportunitySourceCategory)}>
+                          <option value="government-jobs">Government jobs</option>
+                          <option value="private-jobs">Private jobs</option>
+                          <option value="internships">Internships</option>
+                          <option value="apprenticeships">Apprenticeships</option>
+                          <option value="company-careers">Company careers</option>
+                        </select>
+                      </label>
+                      <button type="submit" className="button button-primary" disabled={sourceFormSaving}>{sourceFormSaving ? "Adding…" : "Add for verification"}</button>
+                    </form>
+                    <div className="opportunity-source-list">
+                      {opportunityMonitor?.sources?.map((source) => (
+                        <article className="opportunity-source-row" key={source.id}>
+                          <div className="opportunity-source-main">
+                            <a href={source.url} target="_blank" rel="noreferrer">{source.name}</a>
+                            <span>{source.category.replace(/-/g, " ")} · {source.mode === "automatic" ? "automated parser" : "manual verification"}</span>
+                            <small>
+                              {source.enabled ? (source.lastCheck?.status ?? "pending daily check") : "monitoring disabled"}
+                              {source.lastCheck?.httpStatus ? ` · HTTP ${source.lastCheck.httpStatus}` : ""}
+                              {source.lastCheck?.checkedAt ? ` · Checked ${formatOpportunityDate(source.lastCheck.checkedAt)}` : ""}
+                            </small>
+                            {(source.lastCheck?.message || source.manualReason) && <p>{source.lastCheck?.message || source.manualReason}</p>}
+                          </div>
+                          <button
+                            type="button"
+                            className="button button-secondary"
+                            onClick={() => void setOpportunitySourceEnabled(source.id, !source.enabled)}
+                          >
+                            {source.enabled ? "Disable" : "Enable"}
+                          </button>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
                 </section>
               )}
 
