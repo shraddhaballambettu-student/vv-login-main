@@ -1,0 +1,1587 @@
+.career-roadmap {
+  display: grid;
+  gap: 24px;
+  color: var(--text);
+}
+
+.career-roadmap button,
+.career-roadmap input,
+.career-roadmap select,
+.career-roadmap textarea {
+  font: inherit;
+}
+
+.career-roadmap button,
+.career-roadmap a,
+.career-roadmap select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.career-roadmap-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(210px, .65fr);
+  min-height: 300px;
+  overflow: hidden;
+  padding: clamp(24px, 4vw, 42px);
+  border: 1px solid rgba(135, 155, 242, .24);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 82% 52%, rgba(128, 150, 255, .22), transparent 31%),
+    linear-gradient(118deg, #fff 0%, #f5f7ff 55%, #eef1ff 100%);
+  box-shadow: 0 16px 42px rgba(34, 52, 120, .075);
+}
+
+.career-roadmap-hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+}
+
+.career-roadmap-hero .eyebrow,
+.roadmap-section-heading .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #536cd1;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.career-roadmap .eyebrow svg {
+  width: 16px;
+  height: 16px;
+}
+
+.career-roadmap-hero h1 {
+  max-width: 700px;
+  margin: 15px 0 10px;
+  color: #152149;
+  font-size: clamp(27px, 4vw, 42px);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+
+.career-roadmap-hero-copy > p:not(.eyebrow) {
+  max-width: 620px;
+  color: #65708f;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.roadmap-hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.roadmap-hero-facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid #e0e5f7;
+  border-radius: 999px;
+  background: rgba(255,255,255,.72);
+  color: #4a587b;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.roadmap-hero-facts svg {
+  width: 15px;
+  height: 15px;
+  color: #536cd1;
+}
+
+.roadmap-preference-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 7px 10px;
+  border: 1px solid #dfe5fa;
+  border-radius: 9px;
+  background: rgba(255,255,255,.72);
+  color: #5365b0;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.roadmap-preference-hint svg {
+  width: 14px;
+  height: 14px;
+}
+
+.roadmap-goal-picker {
+  display: grid;
+  grid-template-columns: minmax(120px, auto) minmax(210px, 310px);
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.roadmap-goal-picker label,
+.roadmap-custom-goal > label,
+.roadmap-language-select {
+  color: #3b4768;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.roadmap-goal-picker select,
+.roadmap-custom-goal input,
+.roadmap-language-select select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #dce2f3;
+  border-radius: 11px;
+  outline: none;
+  background: #fff;
+  color: #18233f;
+}
+
+.roadmap-goal-picker select:focus,
+.roadmap-custom-goal input:focus,
+.roadmap-language-select select:focus,
+.roadmap-project-form input:focus,
+.roadmap-project-form textarea:focus,
+.roadmap-project-card input:focus,
+.roadmap-project-card textarea:focus,
+.roadmap-project-card select:focus {
+  border-color: #667fe6;
+  box-shadow: 0 0 0 3px rgba(72, 100, 220, .14);
+}
+
+.roadmap-custom-goal {
+  display: grid;
+  gap: 7px;
+  max-width: 450px;
+  margin-top: 12px;
+}
+
+.roadmap-custom-goal > div {
+  display: flex;
+  gap: 8px;
+}
+
+.career-roadmap-hero-art {
+  position: relative;
+  align-self: stretch;
+  min-height: 220px;
+}
+
+.roadmap-orbit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border: 1px solid rgba(91, 112, 221, .17);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.roadmap-orbit-one {
+  width: 230px;
+  height: 230px;
+}
+
+.roadmap-orbit-two {
+  width: 166px;
+  height: 166px;
+  border-style: dashed;
+}
+
+.roadmap-hero-center,
+.roadmap-hero-node {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(100, 121, 221, .16);
+  border-radius: 18px;
+  background: rgba(255,255,255,.92);
+  color: #4e68d4;
+  box-shadow: 0 12px 30px rgba(33, 54, 133, .12);
+}
+
+.roadmap-hero-center {
+  top: 50%;
+  left: 50%;
+  width: 78px;
+  height: 78px;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #fff, #eff2ff);
+  transform: translate(-50%, -50%) rotate(-5deg);
+}
+
+.roadmap-hero-center svg {
+  width: 38px;
+  height: 38px;
+}
+
+.roadmap-hero-node {
+  width: 48px;
+  height: 48px;
+  animation: roadmap-float 5s ease-in-out infinite;
+}
+
+.roadmap-hero-node svg {
+  width: 22px;
+  height: 22px;
+}
+
+.roadmap-node-one { top: 8%; left: 48%; }
+.roadmap-node-two { top: 57%; left: 13%; animation-delay: -1.6s; }
+.roadmap-node-three { top: 67%; right: 11%; animation-delay: -3s; }
+
+@keyframes roadmap-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+.roadmap-progress-panel {
+  padding: 22px 24px;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.roadmap-progress-copy {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+}
+
+.roadmap-progress-copy h2 {
+  margin-top: 6px;
+  font-size: clamp(17px, 2.3vw, 22px);
+  letter-spacing: -.02em;
+}
+
+.roadmap-progress-copy > strong {
+  color: #4662d0;
+  font-size: 30px;
+  letter-spacing: -.04em;
+}
+
+.roadmap-progress-track {
+  height: 10px;
+  overflow: hidden;
+  margin: 17px 0 10px;
+  border-radius: 999px;
+  background: #edf0fb;
+}
+
+.roadmap-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4d68d8, #8b9cff);
+  transition: width .35s ease;
+}
+
+.roadmap-progress-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.roadmap-progress-legend span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-complete {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3ca879;
+}
+
+.roadmap-section {
+  display: grid;
+  gap: 16px;
+  scroll-margin-top: 24px;
+}
+
+.roadmap-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.roadmap-section-heading h2 {
+  margin: 5px 0 4px;
+  font-size: clamp(20px, 2.6vw, 25px);
+  letter-spacing: -.025em;
+}
+
+.roadmap-section-heading > div > p:last-child {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.roadmap-status-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.roadmap-status-key span,
+.roadmap-status-pill,
+.roadmap-project-status,
+.roadmap-opportunity-type {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: capitalize;
+}
+
+.roadmap-eligibility-tag {
+  display: inline-flex;
+  margin: 0 0 0 6px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #fff4df;
+  color: #94620d;
+  font-size: 10px;
+  font-weight: 750;
+  text-transform: none;
+}
+
+.roadmap-eligibility-eligible {
+  background: #e8f7ef;
+  color: #18764b;
+}
+
+.roadmap-eligibility-not-eligible {
+  background: #fff0f1;
+  color: #a33b46;
+}
+
+.status-completed,
+.roadmap-status-pill.status-completed {
+  background: #e8f7ef;
+  color: #18764b;
+}
+
+.status-ongoing,
+.roadmap-status-pill.status-ongoing {
+  background: #fff4dc;
+  color: #91620d;
+}
+
+.status-upcoming,
+.roadmap-status-pill.status-upcoming {
+  background: #edf0fb;
+  color: #65708f;
+}
+
+.roadmap-timeline {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  max-width: 900px;
+  padding-left: 29px;
+}
+
+.roadmap-timeline::before {
+  position: absolute;
+  top: 24px;
+  bottom: 24px;
+  left: 13px;
+  width: 2px;
+  background: linear-gradient(#7a91ec, #e0e5f4);
+  content: "";
+}
+
+.roadmap-milestone {
+  position: relative;
+  min-width: 0;
+}
+
+.roadmap-milestone-marker {
+  position: absolute;
+  z-index: 1;
+  top: 20px;
+  left: -29px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 3px solid #f4f6ff;
+  border-radius: 50%;
+  background: #e7ebfa;
+  color: #737e9d;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.roadmap-milestone-marker svg {
+  width: 14px;
+  height: 14px;
+}
+
+.roadmap-milestone-completed .roadmap-milestone-marker {
+  background: #43a878;
+  color: #fff;
+}
+
+.roadmap-milestone-ongoing .roadmap-milestone-marker {
+  background: #5974df;
+  color: #fff;
+}
+
+.roadmap-milestone-card {
+  padding: 17px 19px;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.roadmap-milestone-top,
+.roadmap-project-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.roadmap-done-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #25885b;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.roadmap-done-mark svg {
+  width: 14px;
+  height: 14px;
+}
+
+.roadmap-milestone-card h3 {
+  margin: 10px 0 4px;
+  font-size: 16px;
+}
+
+.roadmap-milestone-card > p,
+.roadmap-milestone-card > button {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.roadmap-text-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #3c59c5;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.roadmap-text-action svg {
+  width: 15px;
+  height: 15px;
+}
+
+.roadmap-text-action:hover,
+.roadmap-text-action:focus-visible {
+  color: #243f9e;
+  text-decoration: underline;
+}
+
+.roadmap-text-action:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.roadmap-skill-section {
+  margin-top: 4px;
+}
+
+.roadmap-language-select {
+  display: grid;
+  gap: 5px;
+  min-width: 180px;
+}
+
+.roadmap-language-select select {
+  min-height: 40px;
+  padding: 8px 10px;
+}
+
+.roadmap-skill-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.roadmap-skill-summary > div {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--surface);
+}
+
+.roadmap-skill-summary > div > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+.roadmap-skill-summary strong {
+  font-size: 20px;
+}
+
+.roadmap-skill-summary small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.roadmap-summary-icon,
+.roadmap-suggestion-icon,
+.roadmap-empty-icon,
+.roadmap-start-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+
+.roadmap-summary-icon svg,
+.roadmap-suggestion-icon svg,
+.roadmap-empty-icon svg,
+.roadmap-start-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.roadmap-summary-icon-blue { background: #edf1ff; color: #4864d2; }
+.roadmap-summary-icon-amber { background: #fff4df; color: #a56a11; }
+.roadmap-summary-icon-violet { background: #f1ecff; color: #7654c6; }
+
+.roadmap-skill-list {
+  display: grid;
+  gap: 11px;
+}
+
+.roadmap-skill-card {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 13px;
+  padding: 17px;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.roadmap-skill-number {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: #eff2ff;
+  color: #4b63c5;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.roadmap-skill-content {
+  min-width: 0;
+}
+
+.roadmap-skill-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.roadmap-skill-heading h3 {
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.roadmap-skill-content > p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.roadmap-level {
+  color: #687493;
+  font-size: 10px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+}
+
+.roadmap-level-beginner { color: #28845a; }
+.roadmap-level-intermediate { color: #a06d13; }
+.roadmap-level-advanced { color: #7354bf; }
+
+.roadmap-existing-skill,
+.roadmap-gap-label {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #e9f7ef;
+  color: #24784f;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.roadmap-existing-skill svg {
+  width: 13px;
+  height: 13px;
+}
+
+.roadmap-gap-label {
+  background: #fff4df;
+  color: #93620f;
+}
+
+.roadmap-skill-note {
+  color: #298159 !important;
+  font-size: 11px !important;
+}
+
+.roadmap-youtube-resource {
+  display: grid;
+  grid-template-columns: 31px minmax(0, 1fr);
+  gap: 9px 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #e8ebf5;
+  border-radius: 13px;
+  background: #fafbff;
+}
+
+.roadmap-youtube-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #fff0ef;
+  color: #dc4238;
+  font-size: 12px;
+}
+
+.roadmap-youtube-resource > div:nth-child(2) {
+  display: grid;
+  gap: 3px;
+  align-content: center;
+}
+
+.roadmap-youtube-resource strong {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.roadmap-youtube-resource small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.roadmap-resource-actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.roadmap-resource-actions a,
+.roadmap-resource-actions button,
+.roadmap-saved-link-row button,
+.roadmap-saved-link-row a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 6px 9px;
+  border: 1px solid #dfe4f2;
+  border-radius: 8px;
+  background: #fff;
+  color: #4057b0;
+  font-size: 10px;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.roadmap-resource-actions svg,
+.roadmap-saved-link-row svg {
+  width: 13px;
+  height: 13px;
+}
+
+.roadmap-resource-actions a:hover,
+.roadmap-resource-actions button:hover,
+.roadmap-saved-link-row a:hover,
+.roadmap-saved-link-row button:hover {
+  border-color: #9daae5;
+  background: #f5f6ff;
+}
+
+.roadmap-resource-actions button:disabled,
+.roadmap-saved-link-row button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.roadmap-saved-links {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.roadmap-saved-links h3 {
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.roadmap-saved-link-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.roadmap-saved-link-row > span {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+
+.roadmap-saved-link-row strong { font-size: 12px; }
+.roadmap-saved-link-row small { color: var(--muted); font-size: 10px; }
+
+.roadmap-project-suggestions,
+.roadmap-project-list,
+.roadmap-opportunity-list {
+  display: grid;
+  gap: 11px;
+}
+
+.roadmap-suggestion-card {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  padding: 16px;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.roadmap-suggestion-icon {
+  background: #eef1ff;
+  color: #536bd0;
+}
+
+.roadmap-suggestion-card h3,
+.roadmap-project-card h3 {
+  font-size: 14px;
+}
+
+.roadmap-suggestion-card p,
+.roadmap-project-card > p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.career-roadmap .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+
+.career-roadmap .button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.career-roadmap .button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(37, 58, 140, .14);
+}
+
+.career-roadmap .button:disabled {
+  cursor: wait;
+  opacity: .58;
+}
+
+.career-roadmap .button-primary {
+  border: 1px solid #3157d5;
+  background: #3157d5;
+  color: #fff;
+}
+
+.career-roadmap .button-secondary {
+  border: 1px solid #dfe4f3;
+  background: var(--surface);
+  color: #3853bd;
+}
+
+.roadmap-profile-projects,
+.roadmap-project-form {
+  display: grid;
+  gap: 12px;
+  padding: 17px;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.roadmap-profile-projects h3,
+.roadmap-project-form h3 {
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.roadmap-profile-projects > div:first-child > p:last-child,
+.roadmap-project-form > div:first-child > p:last-child {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.roadmap-project-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.roadmap-project-chip-list span {
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(130, 148, 230, .08);
+  color: var(--text);
+  font-size: 11px;
+}
+
+.roadmap-project-form-fields,
+.roadmap-project-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.roadmap-project-form label,
+.roadmap-project-card form label {
+  display: grid;
+  gap: 5px;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.roadmap-project-form input,
+.roadmap-project-form textarea,
+.roadmap-project-card input,
+.roadmap-project-card textarea,
+.roadmap-project-card select {
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 10px;
+  border: 1px solid #dfe4f2;
+  border-radius: 9px;
+  outline: none;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.roadmap-project-form textarea,
+.roadmap-project-card textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.roadmap-form-wide {
+  grid-column: 1 / -1;
+}
+
+.roadmap-inline-error {
+  color: #b13742;
+  font-size: 12px;
+}
+
+.roadmap-project-form > button {
+  justify-self: start;
+}
+
+.roadmap-project-card {
+  padding: 16px;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.roadmap-project-status-planned { background: #edf0fb; color: #65708f; }
+.roadmap-project-status-in-progress { background: #fff4df; color: #94620d; }
+.roadmap-project-status-completed { background: #e8f7ef; color: #18764b; }
+
+.roadmap-project-card-heading > a,
+.roadmap-opportunity-card a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #415dc4;
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.roadmap-project-card-heading svg,
+.roadmap-opportunity-card a svg {
+  width: 14px;
+  height: 14px;
+}
+
+.roadmap-project-card > h3 {
+  margin-top: 10px;
+}
+
+.roadmap-project-actions,
+.roadmap-project-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-top: 10px;
+}
+
+.roadmap-remove-action {
+  color: #aa4650;
+}
+
+.roadmap-project-edit-actions {
+  justify-content: flex-end;
+}
+
+.roadmap-opportunity-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 17px;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.roadmap-opportunity-type {
+  background: #eef1ff;
+  color: #465fc5;
+}
+
+.roadmap-opportunity-card h3 {
+  margin-top: 7px;
+  font-size: 15px;
+}
+
+.roadmap-opportunity-card p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.roadmap-opportunity-card small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.roadmap-match-reason {
+  color: #5263a0 !important;
+}
+
+.roadmap-opportunity-actions {
+  display: grid;
+  justify-items: stretch;
+  gap: 7px;
+}
+
+.roadmap-opportunity-actions .roadmap-text-action {
+  justify-content: center;
+}
+
+.roadmap-empty,
+.roadmap-start-state,
+.career-roadmap-loading {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 23px;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.roadmap-empty h3,
+.roadmap-start-state h2 {
+  font-size: 18px;
+}
+
+.roadmap-empty p,
+.roadmap-start-state > p:not(.eyebrow) {
+  max-width: 700px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.roadmap-empty-icon,
+.roadmap-start-icon {
+  width: 44px;
+  height: 44px;
+  background: #eef1ff;
+  color: #536bd0;
+}
+
+.roadmap-start-state {
+  padding: clamp(22px, 4vw, 34px);
+}
+
+.roadmap-start-state .eyebrow {
+  margin-top: 4px;
+}
+
+.roadmap-start-profile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 3px 0;
+}
+
+.roadmap-start-profile span {
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: #f0f2fb;
+  color: #586586;
+  font-size: 11px;
+}
+
+.roadmap-profile-context {
+  display: grid;
+  gap: 16px;
+  padding: 21px;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.roadmap-profile-context h2 {
+  margin-top: 4px;
+  font-size: 19px;
+}
+
+.roadmap-profile-context > div:first-child > p:last-child {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.roadmap-context-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.roadmap-context-grid > div {
+  display: grid;
+  gap: 4px;
+  padding: 11px;
+  border-radius: 11px;
+  background: rgba(130, 148, 230, .07);
+}
+
+.roadmap-context-grid strong,
+.roadmap-context-skills > strong,
+.roadmap-certificates > strong {
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.roadmap-context-grid span {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.roadmap-context-skills,
+.roadmap-certificates {
+  display: grid;
+  gap: 9px;
+}
+
+.roadmap-context-skills > p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.roadmap-certificates > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.roadmap-certificates > div > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #edf8f1;
+  color: #25754f;
+  font-size: 11px;
+}
+
+.roadmap-certificates svg {
+  width: 13px;
+  height: 13px;
+}
+
+.roadmap-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid;
+  border-radius: 11px;
+  font-size: 12px;
+}
+
+.roadmap-message button {
+  padding: 6px 9px;
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.roadmap-message-error {
+  border-color: #f0c2c7;
+  background: #fff1f2;
+  color: #a3323e;
+}
+
+.roadmap-message-success {
+  border-color: #b9e5cd;
+  background: #edfbf2;
+  color: #24744d;
+}
+
+.career-roadmap-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.roadmap-spinner {
+  width: 17px;
+  height: 17px;
+  border: 2px solid #dce2f3;
+  border-top-color: #536bd0;
+  border-radius: 50%;
+  animation: roadmap-spin .7s linear infinite;
+}
+
+@keyframes roadmap-spin {
+  to { transform: rotate(360deg); }
+}
+
+.career-roadmap button:focus-visible,
+.career-roadmap a:focus-visible,
+.career-roadmap select:focus-visible,
+.career-roadmap input:focus-visible,
+.career-roadmap textarea:focus-visible {
+  outline: 3px solid rgba(70, 99, 210, .3);
+  outline-offset: 2px;
+}
+
+:root[data-theme="dark"] .career-roadmap-hero {
+  border-color: #29375a;
+  background:
+    radial-gradient(circle at 82% 52%, rgba(93, 113, 207, .18), transparent 31%),
+    linear-gradient(118deg, #17213b 0%, #182443 55%, #1b284b 100%);
+}
+
+:root[data-theme="dark"] .career-roadmap-hero h1 {
+  color: #edf2ff;
+}
+
+:root[data-theme="dark"] .career-roadmap-hero-copy > p:not(.eyebrow),
+:root[data-theme="dark"] .roadmap-goal-picker label,
+:root[data-theme="dark"] .roadmap-custom-goal > label,
+:root[data-theme="dark"] .roadmap-language-select {
+  color: #b1bbd5;
+}
+
+:root[data-theme="dark"] .roadmap-hero-facts span,
+:root[data-theme="dark"] .roadmap-preference-hint,
+:root[data-theme="dark"] .roadmap-goal-picker select,
+:root[data-theme="dark"] .roadmap-custom-goal input,
+:root[data-theme="dark"] .roadmap-language-select select,
+:root[data-theme="dark"] .roadmap-resource-actions a,
+:root[data-theme="dark"] .roadmap-resource-actions button,
+:root[data-theme="dark"] .roadmap-saved-link-row a,
+:root[data-theme="dark"] .roadmap-saved-link-row button,
+:root[data-theme="dark"] .roadmap-project-form input,
+:root[data-theme="dark"] .roadmap-project-form textarea,
+:root[data-theme="dark"] .roadmap-project-card input,
+:root[data-theme="dark"] .roadmap-project-card textarea,
+:root[data-theme="dark"] .roadmap-project-card select {
+  border-color: #344264;
+  background: #111a30;
+  color: #edf2ff;
+}
+
+:root[data-theme="dark"] .roadmap-hero-facts span {
+  color: #d3daf0;
+}
+
+:root[data-theme="dark"] .roadmap-progress-track,
+:root[data-theme="dark"] .roadmap-milestone-marker {
+  background-color: #253253;
+}
+
+:root[data-theme="dark"] .roadmap-youtube-resource,
+:root[data-theme="dark"] .roadmap-start-profile span,
+:root[data-theme="dark"] .roadmap-skill-number,
+:root[data-theme="dark"] .roadmap-summary-icon-blue,
+:root[data-theme="dark"] .roadmap-suggestion-icon,
+:root[data-theme="dark"] .roadmap-empty-icon,
+:root[data-theme="dark"] .roadmap-start-icon,
+:root[data-theme="dark"] .roadmap-opportunity-type {
+  background: #202d4d;
+  color: #bbc7ff;
+}
+
+:root[data-theme="dark"] .roadmap-youtube-icon {
+  background: #422b36;
+  color: #ff918c;
+}
+
+:root[data-theme="dark"] .roadmap-summary-icon-amber {
+  background: #413521;
+  color: #ffcf75;
+}
+
+:root[data-theme="dark"] .roadmap-summary-icon-violet {
+  background: #342b4c;
+  color: #c6a9ff;
+}
+
+:root[data-theme="dark"] .roadmap-existing-skill,
+:root[data-theme="dark"] .roadmap-certificates > div > span {
+  background: #173c31;
+  color: #73d5a5;
+}
+
+:root[data-theme="dark"] .roadmap-gap-label {
+  background: #42371f;
+  color: #f1ca77;
+}
+
+:root[data-theme="dark"] .roadmap-eligibility-tag {
+  background: #42371f;
+  color: #f1ca77;
+}
+
+:root[data-theme="dark"] .roadmap-eligibility-eligible {
+  background: #173c31;
+  color: #73d5a5;
+}
+
+:root[data-theme="dark"] .roadmap-eligibility-not-eligible {
+  background: #482b35;
+  color: #ffadb6;
+}
+
+:root[data-theme="dark"] .status-completed,
+:root[data-theme="dark"] .roadmap-status-pill.status-completed,
+:root[data-theme="dark"] .roadmap-project-status-completed {
+  background: #173c31;
+  color: #73d5a5;
+}
+
+:root[data-theme="dark"] .status-ongoing,
+:root[data-theme="dark"] .roadmap-status-pill.status-ongoing,
+:root[data-theme="dark"] .roadmap-project-status-in-progress {
+  background: #42371f;
+  color: #f1ca77;
+}
+
+:root[data-theme="dark"] .status-upcoming,
+:root[data-theme="dark"] .roadmap-status-pill.status-upcoming,
+:root[data-theme="dark"] .roadmap-project-status-planned {
+  background: #263459;
+  color: #b7c2ff;
+}
+
+:root[data-theme="dark"] .roadmap-message-error {
+  border-color: #64363e;
+  background: #351f2a;
+  color: #ffadb6;
+}
+
+:root[data-theme="dark"] .roadmap-message-success {
+  border-color: #285d48;
+  background: #173c31;
+  color: #8be0b3;
+}
+
+:root[data-theme="dark"] .roadmap-inline-error {
+  color: #ffadb6;
+}
+
+@media (max-width: 850px) {
+  .career-roadmap-hero {
+    grid-template-columns: minmax(0, 1fr) 190px;
+  }
+
+  .roadmap-opportunity-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .roadmap-opportunity-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-items: start;
+  }
+
+  .roadmap-opportunity-actions .roadmap-text-action {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 650px) {
+  .career-roadmap {
+    gap: 18px;
+  }
+
+  .career-roadmap-hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+    padding: 22px 18px;
+  }
+
+  .career-roadmap-hero-art {
+    position: absolute;
+    top: 3px;
+    right: -57px;
+    width: 180px;
+    min-height: 180px;
+    opacity: .45;
+    pointer-events: none;
+  }
+
+  .roadmap-orbit-one { width: 170px; height: 170px; }
+  .roadmap-orbit-two { width: 122px; height: 122px; }
+  .roadmap-hero-center { width: 58px; height: 58px; border-radius: 18px; }
+  .roadmap-hero-center svg { width: 28px; height: 28px; }
+  .roadmap-hero-node { width: 38px; height: 38px; }
+  .roadmap-hero-node svg { width: 18px; height: 18px; }
+
+  .career-roadmap-hero h1 {
+    max-width: 80%;
+    font-size: 29px;
+  }
+
+  .career-roadmap-hero-copy > p:not(.eyebrow) {
+    max-width: 90%;
+    font-size: 13px;
+  }
+
+  .roadmap-goal-picker {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    max-width: 430px;
+    margin-top: 17px;
+  }
+
+  .roadmap-custom-goal > div {
+    flex-direction: column;
+  }
+
+  .roadmap-progress-panel {
+    padding: 17px;
+  }
+
+  .roadmap-progress-copy > strong {
+    font-size: 24px;
+  }
+
+  .roadmap-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .roadmap-status-key {
+    justify-content: flex-start;
+  }
+
+  .roadmap-skill-summary {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .roadmap-skill-summary > div {
+    padding: 10px 12px;
+  }
+
+  .roadmap-skill-summary strong {
+    font-size: 17px;
+  }
+
+  .roadmap-skill-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .roadmap-resource-actions {
+    grid-column: 1 / -1;
+  }
+
+  .roadmap-skill-card {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 9px;
+    padding: 13px 11px;
+  }
+
+  .roadmap-skill-number {
+    width: 29px;
+    height: 29px;
+    font-size: 10px;
+  }
+
+  .roadmap-suggestion-card {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .roadmap-suggestion-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .roadmap-suggestion-card > button {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .roadmap-project-form-fields,
+  .roadmap-project-edit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .roadmap-form-wide {
+    grid-column: auto;
+  }
+
+  .roadmap-context-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .roadmap-saved-link-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .roadmap-saved-link-row > span {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .career-roadmap-hero h1 {
+    max-width: 100%;
+    font-size: 25px;
+  }
+
+  .career-roadmap-hero-copy > p:not(.eyebrow) {
+    max-width: 100%;
+  }
+
+  .roadmap-hero-facts {
+    gap: 5px;
+  }
+
+  .roadmap-hero-facts span {
+    font-size: 10px;
+  }
+
+  .roadmap-progress-legend {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .roadmap-opportunity-actions .button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roadmap-hero-node,
+  .roadmap-spinner {
+    animation: none;
+  }
+
+  .career-roadmap .button,
+  .roadmap-progress-track span {
+    transition: none;
+  }
+}

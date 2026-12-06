@@ -14,8 +14,15 @@
 import express from "express";
 import mongoose from "mongoose";
 import path from "path";
+import { createServer } from "node:http";
+import { Server as SocketIOServer } from "socket.io";
 
 import authRoutes from "./routes/auth";
+import ecosystemRoutes, { registerRealtimeMessaging } from "./routes/ecosystem";
+import profileFileRoutes from "./routes/profileFiles";
+import opportunitiesAdminRoutes from "./routes/opportunitiesAdmin";
+import opportunityNotificationRoutes from "./routes/opportunityNotifications";
+import careerRoadmapRoutes from "./routes/careerRoadmap";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -23,10 +30,16 @@ const PORT = Number(process.env.PORT) || 3000;
 // ---------- Middleware ----------
 // Lets Express read JSON data sent from the browser (req.body)
 app.use(express.json());
+app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
 // ---------- API routes ----------
 // Every route inside routes/auth.ts will start with /api
 app.use("/api", authRoutes);
+app.use("/api", profileFileRoutes);
+app.use("/api", ecosystemRoutes);
+app.use("/api", opportunitiesAdminRoutes);
+app.use("/api", opportunityNotificationRoutes);
+app.use("/api", careerRoadmapRoutes);
 
 // ---------- Frontend ----------
 // In production, serve the built React application.
@@ -51,7 +64,12 @@ if (!mongoUri) {
 try {
   await mongoose.connect(mongoUri);
   console.log("✅ Connected to MongoDB Atlas");
-  app.listen(PORT, () => {
+  const httpServer = createServer(app);
+  const io = new SocketIOServer(httpServer, {
+    cors: { origin: false },
+  });
+  registerRealtimeMessaging(io);
+  httpServer.listen(PORT, () => {
     console.log(`🚀 VV Login is running at http://localhost:${PORT}`);
   });
 } catch (err) {
