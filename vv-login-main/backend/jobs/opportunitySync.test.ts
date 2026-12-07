@@ -67,6 +67,7 @@ describe("opportunity source request safety", () => {
 
   test("retries temporary network and service failures but not permanent errors", () => {
     expect(isRetryableSourceError(Object.assign(new Error("Connection reset"), { code: "ECONNRESET" }))).toBe(true);
+    expect(isRetryableSourceError(Object.assign(new Error("Connection refused"), { code: "ECONNREFUSED" }))).toBe(true);
     expect(isRetryableSourceError(new Error("Official source request timed out."))).toBe(true);
     expect(isRetryableSourceError(new Error("Official source returned invalid JSON."))).toBe(false);
     expect(isRetryableHttpStatus(429)).toBe(true);

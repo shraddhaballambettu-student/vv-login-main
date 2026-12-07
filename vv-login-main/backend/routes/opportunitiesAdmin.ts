@@ -80,7 +80,12 @@ async function sourceList() {
   const checkById = new Map((recentRun?.sourceResults ?? []).map((check) => [check.sourceId, check]));
   const successfulChecks = await OpportunitySyncRun.aggregate<{ _id: string; checkedAt: Date }>([
     { $unwind: "$sourceResults" },
-    { $match: { "sourceResults.status": "success", "sourceResults.checkedAt": { $exists: true } } },
+    {
+      $match: {
+        "sourceResults.status": { $in: ["success", "manual-verification"] },
+        "sourceResults.checkedAt": { $exists: true },
+      },
+    },
     { $sort: { "sourceResults.checkedAt": -1 } },
     { $group: { _id: "$sourceResults.sourceId", checkedAt: { $first: "$sourceResults.checkedAt" } } },
   ]);
@@ -98,7 +103,7 @@ async function sourceList() {
       manualReason: source.manualReason ?? null,
       enabled: config?.enabled ?? true,
       lastCheck: check ?? null,
-      lastSuccessfulSyncAt: successfulCheckById.get(source.id) ?? null,
+      lastSuccessfulCheckAt: successfulCheckById.get(source.id) ?? null,
     };
   });
   const custom = configs
@@ -112,7 +117,7 @@ async function sourceList() {
       manualReason: config.manualReason ?? "A source-specific parser must be validated before listings can be imported.",
       enabled: config.enabled,
       lastCheck: checkById.get(config.sourceId) ?? null,
-      lastSuccessfulSyncAt: successfulCheckById.get(config.sourceId) ?? null,
+      lastSuccessfulCheckAt: successfulCheckById.get(config.sourceId) ?? null,
     }));
   return [...builtIn, ...custom];
 }

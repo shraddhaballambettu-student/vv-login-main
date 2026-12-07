@@ -221,8 +221,12 @@ export function isRetryableSourceError(error: unknown): boolean {
     ? error.code
     : undefined;
   if (typeof code === "string" && [
+    "ECONNREFUSED",
     "ECONNRESET",
     "ETIMEDOUT",
+    "EHOSTUNREACH",
+    "ENETUNREACH",
+    "EPIPE",
     "EAI_AGAIN",
     "SERVFAIL",
     "ESOCKETTIMEDOUT",

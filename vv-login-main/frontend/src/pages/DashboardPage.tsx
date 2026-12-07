@@ -73,7 +73,7 @@ interface OpportunityMonitorStatus {
     mode: "automatic" | "manual-verification";
     manualReason?: string | null;
     enabled: boolean;
-    lastSuccessfulSyncAt?: string | null;
+    lastSuccessfulCheckAt?: string | null;
     lastCheck?: {
       status: string;
       checkedAt?: string;
@@ -1307,7 +1307,7 @@ export default function DashboardPage({ initialUser }: { initialUser: PublicUser
                               {source.lastCheck?.checkedAt ? ` · Checked ${formatOpportunityDate(source.lastCheck.checkedAt)}` : ""}
                             </small>
                             <small>
-                              Last successful sync: {source.lastSuccessfulSyncAt ? formatOpportunityDate(source.lastSuccessfulSyncAt) : "Never"}
+                              Last successful {source.mode === "automatic" ? "sync" : "check"}: {source.lastSuccessfulCheckAt ? formatOpportunityDate(source.lastSuccessfulCheckAt) : "Never"}
                             </small>
                             {(source.lastCheck?.message || source.manualReason) && <p>{source.lastCheck?.message || source.manualReason}</p>}
                           </div>
