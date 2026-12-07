@@ -12,6 +12,7 @@ export interface OfficialOpportunitySource {
   applicationUrl?: string;
   applicationHosts?: string[];
   parser?: (html: string, now: Date) => DiscoveredOpportunity[];
+  jsonParser?: (data: unknown, now: Date) => DiscoveredOpportunity[];
 }
 
 export type OpportunitySourceCategory =
@@ -160,6 +161,29 @@ function applicationStatus(deadline: Date | undefined, now: Date): DiscoveredOpp
   return deadline.getTime() >= now.getTime() ? "open" : "closed";
 }
 
+function parseAicteIsoDate(value: unknown, endOfDay = false): Date | undefined {
+  if (typeof value !== "string") return undefined;
+
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return undefined;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return undefined;
+  }
+
+  const time = endOfDay ? "23:59:59" : "00:00:00";
+  return new Date(`${value}T${time}+05:30`);
+}
+
 export function parseIsroOpportunities(html: string, now: Date): DiscoveredOpportunity[] {
   const results: DiscoveredOpportunity[] = [];
   for (const row of tableRows(html)) {
@@ -258,6 +282,73 @@ export function parseUpscRecruitment(html: string, now: Date): DiscoveredOpportu
   return results;
 }
 
+export function parseAicteInternships(data: unknown, now: Date): DiscoveredOpportunity[] {
+  if (!data || typeof data !== "object") return [];
+
+  const payload = data as { items?: unknown };
+  if (!Array.isArray(payload.items)) return [];
+
+  const results: DiscoveredOpportunity[] = [];
+
+  for (const raw of payload.items) {
+    if (!raw || typeof raw !== "object") continue;
+
+    const item = raw as Record<string, unknown>;
+    const id = typeof item.id === "string" ? item.id.trim() : "";
+    const title = typeof item.title === "string" ? item.title.trim() : "";
+    const organization = typeof item.organization === "string" ? item.organization.trim() : "";
+
+    if (!id || !title || !organization || item.verified !== true || item.isOpen !== true) continue;
+
+    const detailUrl = officialUrl(
+      `/internships/${encodeURIComponent(id)}`,
+      "https://internship.aicte-india.org/",
+      ["internship.aicte-india.org"]
+    );
+    if (!detailUrl) continue;
+
+    const deadline = parseAicteIsoDate(item.deadline, true);
+    const postedAt = parseAicteIsoDate(item.postedDate);
+
+    const stringArray = (value: unknown): string[] =>
+      Array.isArray(value)
+        ? value.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0)
+        : [];
+
+    const numberArray = (value: unknown): number[] =>
+      Array.isArray(value)
+        ? value.filter((entry): entry is number => Number.isInteger(entry))
+        : [];
+
+    results.push({
+      sourceKey: sourceKey("aicte-internship", id),
+      sourceName: "AICTE National Internship Portal",
+      title,
+      organization,
+      type: "internship",
+      category: typeof item.category === "string" && item.category.trim()
+        ? item.category.trim()
+        : "Internship",
+      officialNotificationUrl: detailUrl,
+      degrees: stringArray(item.qualification),
+      branches: stringArray(item.specialisation),
+      graduationYears: numberArray(item.graduationYears),
+      requiredSkills: stringArray(item.requiredSkills),
+      fresherFriendly: false,
+      location: typeof item.location === "string" && item.location.trim()
+        ? item.location.trim()
+        : undefined,
+      applicationDeadline: deadline,
+      publishedAt: postedAt,
+      status: applicationStatus(deadline, now),
+      eligibilitySummary:
+        "The AICTE portal marks this listing as verified. Review the official detail page for qualifications, terms, and application instructions; eligibility is not independently inferred.",
+    });
+  }
+
+  return results;
+}
+
 export const officialOpportunitySources: OfficialOpportunitySource[] = [
   {
     id: "isro-current-opportunities",
@@ -300,7 +391,15 @@ export const officialOpportunitySources: OfficialOpportunitySource[] = [
   manualPortal("portal-isro-careers", "ISRO Careers", "https://www.isro.gov.in/Careers.html", "government-jobs", "The separate ISRO opportunities listing is parsed by the existing ISRO source."),
   manualPortal("portal-drdo", "Defence Research and Development Organisation", "https://www.drdo.gov.in/", "government-jobs", "The portal redirects to a localized host and needs a verified listing parser.", ["xn--m1b0a2bb8esed.xn--11b7cb3a6a.xn--h2brj9c"]),
   manualPortal("portal-india-post", "India Post", "https://www.indiapost.gov.in/", "government-jobs"),
-  manualPortal("portal-aicte-internship", "AICTE Internship Portal", "https://internship.aicte-india.org/", "internships"),
+  {
+    id: "aicte-internship-catalogue",
+    name: "AICTE National Internship Portal",
+    url: "https://internship.aicte-india.org/api/v1/catalogue/internships?page=1&pageSize=60",
+    hosts: ["internship.aicte-india.org"],
+    category: "internships",
+    mode: "automatic",
+    jsonParser: parseAicteInternships,
+  },
   manualPortal("portal-pm-internship", "Prime Minister Internship Scheme", "https://pminternship.mca.gov.in/", "internships", "The public page is accessible, but matching and application details require a verified public listings parser."),
   manualPortal("portal-nats", "National Apprenticeship Training Scheme", "https://nats.education.gov.in/", "apprenticeships"),
   manualPortal("portal-apprenticeship-india", "Apprenticeship India", "https://www.apprenticeshipindia.gov.in/", "apprenticeships"),

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   officialOpportunitySources,
+  parseAicteInternships,
   parseIsroOpportunities,
   parseOfficialDate,
   parseUpscExaminations,
@@ -21,7 +22,6 @@ describe("official opportunity source parsers", () => {
       "https://www.isro.gov.in/Careers.html",
       "https://www.drdo.gov.in/",
       "https://www.indiapost.gov.in/",
-      "https://internship.aicte-india.org/",
       "https://pminternship.mca.gov.in/",
       "https://nats.education.gov.in/",
       "https://www.apprenticeshipindia.gov.in/",
@@ -46,6 +46,119 @@ describe("official opportunity source parsers", () => {
       expect(source).toBeDefined();
       expect(source?.parser).toBeUndefined();
     }
+  });
+
+    test("registers AICTE as an automatic JSON internship source", () => {
+    const source = officialOpportunitySources.find(
+      (item) => item.id === "aicte-internship-catalogue"
+    );
+
+    expect(source).toBeDefined();
+    expect(source?.mode).toBe("automatic");
+    expect(source?.url).toContain("/api/v1/catalogue/internships");
+    expect(source?.jsonParser).toBe(parseAicteInternships);
+  });
+
+    test("returns no internships for malformed AICTE API responses", () => {
+    expect(parseAicteInternships(null, new Date())).toEqual([]);
+    expect(parseAicteInternships({}, new Date())).toEqual([]);
+    expect(parseAicteInternships({ items: "invalid" }, new Date())).toEqual([]);
+  });
+  test("parses only verified and open AICTE internships with safe official detail links", () => {
+    const now = new Date("2026-12-07T00:00:00+05:30");
+    const data = {
+      items: [
+        {
+          id: "test-123",
+          title: "Software Developer Intern",
+          organization: "Example Technologies",
+          category: "Corporate",
+          location: "Bengaluru",
+          verified: true,
+          isOpen: true,
+          deadline: "2099-12-31",
+          postedDate: "2026-12-04",
+          qualification: ["B.Tech", "BCA"],
+          specialisation: ["Computer Science"],
+          graduationYears: [2027, 2028],
+          requiredSkills: ["TypeScript", "React"],
+        },
+        {
+          id: "unverified",
+          title: "Unverified Internship",
+          organization: "Example Org",
+          verified: false,
+          isOpen: true,
+          deadline: "2099-12-31",
+        },
+        {
+          id: "closed",
+          title: "Portal-closed Internship",
+          organization: "Example Org",
+          verified: true,
+          isOpen: false,
+          deadline: "2099-12-31",
+        },
+      ],
+    };
+
+    const postings = parseAicteInternships(data, now);
+
+    expect(postings).toHaveLength(1);
+    expect(postings[0].title).toBe("Software Developer Intern");
+    expect(postings[0].type).toBe("internship");
+    expect(postings[0].status).toBe("open");
+    expect(postings[0].officialNotificationUrl).toBe(
+      "https://internship.aicte-india.org/internships/test-123"
+    );
+    expect(postings[0].officialApplicationUrl).toBeUndefined();
+    expect(postings[0].applicationDeadline?.toISOString()).toBe(
+      "2099-12-31T18:29:59.000Z"
+    );
+    expect(postings[0].degrees).toEqual(["B.Tech", "BCA"]);
+    expect(postings[0].branches).toEqual(["Computer Science"]);
+    expect(postings[0].graduationYears).toEqual([2027, 2028]);
+    expect(postings[0].requiredSkills).toEqual(["TypeScript", "React"]);
+  });
+
+  test("keeps expired or undated AICTE internships out of open status", () => {
+    const data = {
+      items: [
+        {
+          id: "expired",
+          title: "Expired Internship",
+          organization: "Example Org",
+          verified: true,
+          isOpen: true,
+          deadline: "2020-01-01",
+        },
+        {
+          id: "undated",
+          title: "Undated Internship",
+          organization: "Example Org",
+          verified: true,
+          isOpen: true,
+        },
+        {
+          id: "invalid-date",
+          title: "Invalid Date Internship",
+          organization: "Example Org",
+          verified: true,
+          isOpen: true,
+          deadline: "2026-02-31",
+        },
+      ],
+    };
+
+    const postings = parseAicteInternships(
+      data,
+      new Date("2026-12-07T00:00:00+05:30")
+    );
+
+    expect(postings).toHaveLength(3);
+    expect(postings.find((item) => item.sourceKey.endsWith(":expired"))?.status).toBe("closed");
+    expect(postings.find((item) => item.sourceKey.endsWith(":undated"))?.status).toBe("verification-required");
+    expect(postings.find((item) => item.sourceKey.endsWith(":invalid-date"))?.status).toBe("verification-required");
   });
 
   test("parses a supported date and rejects invalid calendar dates", () => {

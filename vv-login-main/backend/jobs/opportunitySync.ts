@@ -18,6 +18,7 @@ import {
 
 const requestTimeoutMs = 20_000;
 const allowedHtmlTypes = ["text/html", "application/xhtml+xml"];
+const allowedJsonTypes = ["application/json"];
 const maximumResponseBytes = 5 * 1024 * 1024;
 const maximumRedirects = 5;
 let syncInProgress = false;
@@ -143,7 +144,7 @@ function requestPinnedAddress(
     };
     const options: RequestOptions = {
       headers: {
-        Accept: "text/html,application/xhtml+xml,application/pdf",
+       Accept: "text/html,application/xhtml+xml,application/pdf,application/json",
         "User-Agent": "VVPortal-OpportunityMonitor/1.0 (+official-source monitoring)",
       },
       timeout: timeoutMs,
@@ -229,6 +230,32 @@ async function fetchOfficialPage(
     throw new Error("Official source did not return an HTML listing.");
   }
   return { html: response.body.toString("utf8"), httpStatus: response.status };
+}
+
+async function fetchOfficialJson(
+  url: string,
+  hosts: string[],
+  timeoutMs = requestTimeoutMs
+): Promise<{ data: unknown; httpStatus: number }> {
+  const response = await requestOfficialUrl(url, hosts, timeoutMs);
+
+  if (response.status < 200 || response.status >= 300) {
+    throw new Error(`Official source returned HTTP ${response.status}.`);
+  }
+
+  const contentType = String(response.headers["content-type"] ?? "").toLowerCase();
+  if (!allowedJsonTypes.some((type) => contentType.includes(type))) {
+    throw new Error("Official source did not return a JSON listing.");
+  }
+
+  let data: unknown;
+  try {
+    data = JSON.parse(response.body.toString("utf8"));
+  } catch {
+    throw new Error("Official source returned invalid JSON.");
+  }
+
+  return { data, httpStatus: response.status };
 }
 
 async function configuredSources(): Promise<OfficialOpportunitySource[]> {
@@ -558,9 +585,21 @@ export async function runOpportunitySync(): Promise<InstanceType<typeof Opportun
 
     for (const source of enabledSources.filter((item) => item.mode === "automatic")) {
       try {
-        if (!source.parser) throw new Error("Automatic source has no validated listing parser.");
-        const checked = await fetchOfficialPage(source.url, source.hosts);
-        const candidates = source.parser(checked.html, new Date());
+        const now = new Date();
+let httpStatus: number;
+let candidates: DiscoveredOpportunity[];
+
+if (source.jsonParser) {
+  const checked = await fetchOfficialJson(source.url, source.hosts);
+  httpStatus = checked.httpStatus;
+  candidates = source.jsonParser(checked.data, now);
+} else if (source.parser) {
+  const checked = await fetchOfficialPage(source.url, source.hosts);
+  httpStatus = checked.httpStatus;
+  candidates = source.parser(checked.html, now);
+} else {
+  throw new Error("Automatic source has no validated listing parser.");
+}
         run.successfulSources += 1;
         run.opportunitiesDiscovered += candidates.length;
         run.sourceResults.push({
@@ -571,7 +610,7 @@ export async function runOpportunitySync(): Promise<InstanceType<typeof Opportun
           mode: source.mode,
           status: "success",
           checkedAt: new Date(),
-          httpStatus: checked.httpStatus,
+          httpStatus,
           opportunitiesDiscovered: candidates.length,
         });
         for (const candidate of candidates) {
