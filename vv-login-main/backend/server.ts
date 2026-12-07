@@ -23,6 +23,7 @@ import profileFileRoutes from "./routes/profileFiles";
 import opportunitiesAdminRoutes from "./routes/opportunitiesAdmin";
 import opportunityNotificationRoutes from "./routes/opportunityNotifications";
 import careerRoadmapRoutes from "./routes/careerRoadmap";
+import studentProgressRoutes from "./routes/studentProgress";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -40,6 +41,7 @@ app.use("/api", ecosystemRoutes);
 app.use("/api", opportunitiesAdminRoutes);
 app.use("/api", opportunityNotificationRoutes);
 app.use("/api", careerRoadmapRoutes);
+app.use("/api", studentProgressRoutes);
 
 // ---------- Frontend ----------
 // In production, serve the built React application.
