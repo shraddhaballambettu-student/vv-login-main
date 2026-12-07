@@ -1,3 +1,6 @@
+import { Resolver } from "node:dns/promises";
+import { BlockList, isIP } from "node:net";
+import { request as httpsRequest, type RequestOptions } from "node:https";
 import mongoose from "mongoose";
 import nodemailer from "nodemailer";
 import User from "../models/User";
@@ -15,18 +18,200 @@ import {
 
 const requestTimeoutMs = 20_000;
 const allowedHtmlTypes = ["text/html", "application/xhtml+xml"];
+const maximumResponseBytes = 5 * 1024 * 1024;
+const maximumRedirects = 5;
 let syncInProgress = false;
+
+const nonPublicIpv4 = new BlockList();
+for (const subnet of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.31.196.0", 24],
+  ["192.52.193.0", 24],
+  ["192.88.99.0", 24],
+  ["192.168.0.0", 16],
+  ["192.175.48.0", 24],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
+] as const) {
+  nonPublicIpv4.addSubnet(subnet[0], subnet[1], "ipv4");
+}
+
+const globalUnicastIpv6 = new BlockList();
+globalUnicastIpv6.addSubnet("2000::", 3, "ipv6");
+const nonPublicIpv6 = new BlockList();
+for (const subnet of [
+  ["2001::", 23],
+  ["2002::", 16],
+  ["2001:db8::", 32],
+  ["3fff::", 20],
+] as const) {
+  nonPublicIpv6.addSubnet(subnet[0], subnet[1], "ipv6");
+}
+
+export function isPubliclyRoutableAddress(address: string): boolean {
+  const family = isIP(address);
+  if (family === 4) return !nonPublicIpv4.check(address, "ipv4");
+  if (family === 6) {
+    return globalUnicastIpv6.check(address, "ipv6") && !nonPublicIpv6.check(address, "ipv6");
+  }
+  return false;
+}
+
+export function isAllowedOfficialUrl(value: string, hosts: string[]): boolean {
+  try {
+    const url = new URL(value);
+    const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    return url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      !url.port &&
+      isIP(hostname) === 0 &&
+      hosts.some((host) => host.toLowerCase() === hostname);
+  } catch {
+    return false;
+  }
+}
 
 function isDuplicateKeyError(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === 11000;
 }
 
-function hostIsAllowed(url: string, hosts: string[]): boolean {
+function errorCode(error: unknown): string | undefined {
+  return typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
+    ? error.code
+    : undefined;
+}
+
+async function resolvePublicAddress(hostname: string, timeoutMs: number): Promise<{ address: string; family: 4 | 6 }> {
+  const resolver = new Resolver();
+  const timeout = setTimeout(() => resolver.cancel(), timeoutMs);
   try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" && hosts.includes(parsed.hostname.toLowerCase());
-  } catch {
-    return false;
+    const results = await Promise.allSettled([
+      resolver.resolve4(hostname),
+      resolver.resolve6(hostname),
+    ]);
+    const errors = results
+      .filter((result): result is PromiseRejectedResult => result.status === "rejected")
+      .map((result) => result.reason as unknown);
+    if (errors.some((error) => !["ENODATA", "ENOTFOUND"].includes(errorCode(error) ?? ""))) {
+      throw new Error("Official source DNS lookup failed.");
+    }
+
+    const addresses = results.flatMap((result, index) =>
+      result.status === "fulfilled"
+        ? result.value.map((address) => ({ address, family: index === 0 ? 4 as const : 6 as const }))
+        : []
+    );
+    if (!addresses.length) throw new Error("Official source did not resolve to a public address.");
+    if (addresses.some(({ address }) => !isPubliclyRoutableAddress(address))) {
+      throw new Error("Official source resolved to a non-public IP address.");
+    }
+    return addresses[0];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+interface OfficialResponse {
+  status: number;
+  headers: import("node:http").IncomingHttpHeaders;
+  body: Buffer;
+}
+
+function requestPinnedAddress(
+  url: URL,
+  address: { address: string; family: 4 | 6 },
+  timeoutMs: number
+): Promise<OfficialResponse> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const fail = (error: Error) => {
+      if (settled) return;
+      settled = true;
+      request.destroy(error);
+      reject(error);
+    };
+    const options: RequestOptions = {
+      headers: {
+        Accept: "text/html,application/xhtml+xml,application/pdf",
+        "User-Agent": "VVPortal-OpportunityMonitor/1.0 (+official-source monitoring)",
+      },
+      timeout: timeoutMs,
+      lookup: (_hostname, _options, callback) => callback(null, address.address, address.family),
+    };
+    const request = httpsRequest(url, options, (response) => {
+      if (settled) {
+        response.destroy();
+        return;
+      }
+      response.once("aborted", () => fail(new Error("Official source response was interrupted.")));
+      response.once("error", fail);
+      const contentLength = response.headers["content-length"];
+      if (typeof contentLength === "string" && /^\d+$/.test(contentLength) &&
+          Number(contentLength) > maximumResponseBytes) {
+        fail(new Error("Official listing exceeded the 5 MB limit."));
+        return;
+      }
+
+      const chunks: Buffer[] = [];
+      let totalBytes = 0;
+      response.on("data", (chunk: Buffer | string) => {
+        const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        totalBytes += buffer.length;
+        if (totalBytes > maximumResponseBytes) {
+          fail(new Error("Official listing exceeded the 5 MB limit."));
+          return;
+        }
+        chunks.push(buffer);
+      });
+      response.once("end", () => {
+        if (settled) return;
+        settled = true;
+        resolve({
+          status: response.statusCode ?? 0,
+          headers: response.headers,
+          body: Buffer.concat(chunks),
+        });
+      });
+    });
+    request.once("error", fail);
+    request.once("timeout", () => fail(new Error("Official source request timed out.")));
+    request.end();
+  });
+}
+
+async function requestOfficialUrl(urlValue: string, hosts: string[], timeoutMs: number): Promise<OfficialResponse> {
+  const deadline = Date.now() + timeoutMs;
+  let url = new URL(urlValue);
+  for (let redirects = 0; ; redirects += 1) {
+    if (!isAllowedOfficialUrl(url.toString(), hosts)) {
+      throw new Error("Source URL is not on its HTTPS official-host allowlist.");
+    }
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) throw new Error("Official source request timed out.");
+    const address = await resolvePublicAddress(url.hostname, remainingMs);
+    const requestTimeRemaining = deadline - Date.now();
+    if (requestTimeRemaining <= 0) throw new Error("Official source request timed out.");
+    const response = await requestPinnedAddress(url, address, requestTimeRemaining);
+    if (![301, 302, 303, 307, 308].includes(response.status)) return response;
+    if (redirects >= maximumRedirects) throw new Error("Official source exceeded the redirect limit.");
+    const location = response.headers.location;
+    if (!location) throw new Error("Official source redirect did not include a destination.");
+    try {
+      url = new URL(location, url);
+    } catch {
+      throw new Error("Official source returned an invalid redirect destination.");
+    }
   }
 }
 
@@ -35,26 +220,15 @@ async function fetchOfficialPage(
   hosts: string[],
   timeoutMs = requestTimeoutMs
 ): Promise<{ html: string; httpStatus: number }> {
-  if (!hostIsAllowed(url, hosts)) throw new Error("Source URL is not on its HTTPS official-host allowlist.");
-  const response = await fetch(url, {
-    headers: {
-      Accept: "text/html,application/xhtml+xml",
-      "User-Agent": "VVPortal-OpportunityMonitor/1.0 (+official-source monitoring)",
-    },
-    redirect: "follow",
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (!response.ok) throw new Error(`Official source returned HTTP ${response.status}.`);
-  if (!hostIsAllowed(response.url, hosts)) throw new Error("Official source redirected outside its allowlist.");
-  const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+  const response = await requestOfficialUrl(url, hosts, timeoutMs);
+  if (response.status < 200 || response.status >= 300) {
+    throw new Error(`Official source returned HTTP ${response.status}.`);
+  }
+  const contentType = String(response.headers["content-type"] ?? "").toLowerCase();
   if (!allowedHtmlTypes.some((type) => contentType.includes(type))) {
     throw new Error("Official source did not return an HTML listing.");
   }
-  const contentLength = Number(response.headers.get("content-length") ?? 0);
-  if (contentLength > 5 * 1024 * 1024) throw new Error("Official listing exceeded the 5 MB limit.");
-  const html = await response.text();
-  if (html.length > 5 * 1024 * 1024) throw new Error("Official listing exceeded the 5 MB limit.");
-  return { html, httpStatus: response.status };
+  return { html: response.body.toString("utf8"), httpStatus: response.status };
 }
 
 async function configuredSources(): Promise<OfficialOpportunitySource[]> {
@@ -118,16 +292,9 @@ async function checkManualSource(source: OfficialOpportunitySource) {
 }
 
 async function verifyOfficialLink(url: string, hosts: string[]): Promise<boolean> {
-  if (!hostIsAllowed(url, hosts)) return false;
   try {
-    const response = await fetch(url, {
-      headers: { Accept: "text/html,application/xhtml+xml,application/pdf" },
-      redirect: "follow",
-      signal: AbortSignal.timeout(requestTimeoutMs),
-    });
-    const valid = response.ok && hostIsAllowed(response.url, hosts);
-    await response.body?.cancel();
-    return valid;
+    const response = await requestOfficialUrl(url, hosts, requestTimeoutMs);
+    return response.status >= 200 && response.status < 300;
   } catch {
     return false;
   }

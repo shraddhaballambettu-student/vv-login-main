@@ -14,6 +14,98 @@ import { determineEligibility } from "../jobs/opportunitySync";
 
 const router = Router();
 
+export type StudentConnectionStatus = "pending" | "accepted" | "blocked";
+export type ConnectionDirection = "incoming" | "outgoing";
+
+export interface StudentConnectionRecord {
+  id: string;
+  status: StudentConnectionStatus;
+  requester: string;
+  recipient: string;
+  updatedAt: number;
+}
+
+export interface EffectiveStudentConnection {
+  id: string;
+  status: StudentConnectionStatus;
+  direction: ConnectionDirection;
+}
+
+export interface ConnectionParticipant {
+  _id: { toString(): string };
+  name: string;
+  profileVisibility: string;
+  [field: string]: unknown;
+}
+
+export function effectiveConnectionsByStudent(
+  records: StudentConnectionRecord[],
+  viewerId: string
+): Map<string, EffectiveStudentConnection> {
+  const effective = new Map<string, EffectiveStudentConnection & { updatedAt: number }>();
+  for (const record of records) {
+    const direction = record.requester === viewerId
+      ? "outgoing"
+      : record.recipient === viewerId
+        ? "incoming"
+        : null;
+    if (!direction) continue;
+
+    const studentId = direction === "outgoing" ? record.recipient : record.requester;
+    const previous = effective.get(studentId);
+    if (
+      !previous ||
+      (record.status === "blocked" && previous.status !== "blocked") ||
+      (record.status === previous.status && record.updatedAt > previous.updatedAt) ||
+      (record.status !== "blocked" && previous.status !== "blocked" &&
+        record.status !== previous.status && record.updatedAt > previous.updatedAt)
+    ) {
+      effective.set(studentId, { id: record.id, status: record.status, direction, updatedAt: record.updatedAt });
+    }
+  }
+  return new Map([...effective].map(([studentId, connection]) => [
+    studentId,
+    { id: connection.id, status: connection.status, direction: connection.direction },
+  ]));
+}
+
+export function canDiscoverStudent(
+  profileVisibility: string,
+  relationship?: EffectiveStudentConnection
+): boolean {
+  if (profileVisibility === "private") return false;
+  if (profileVisibility === "connections") {
+    return relationship?.status === "accepted";
+  }
+  return profileVisibility === "public";
+}
+
+export function connectionParticipantForViewer<T extends ConnectionParticipant>(
+  participant: T,
+  _viewerId: string,
+  relationship?: EffectiveStudentConnection
+): T | Pick<T, "_id" | "name"> {
+  if (canDiscoverStudent(participant.profileVisibility, relationship)) return participant;
+  return { _id: participant._id, name: "Student" };
+}
+
+export function incomingRequestForViewer(
+  id: string,
+  createdAt: Date,
+  requester: ConnectionParticipant,
+  relationship?: EffectiveStudentConnection
+): { id: string; createdAt: Date; requester: { id: string; name: string } } {
+  const visible = canDiscoverStudent(requester.profileVisibility, relationship);
+  return {
+    id,
+    createdAt,
+    requester: {
+      id: requester._id.toString(),
+      name: visible ? requester.name : "Student",
+    },
+  };
+}
+
 function userId(req: Request, res: Response): string | null {
   const id = getSessionUserId(req);
   if (!id) {
@@ -53,18 +145,43 @@ router.get("/students", async (req, res) => {
         ? req.query.branch.trim()
         : "";
   const skills = typeof req.query.skills === "string" ? req.query.skills.trim() : "";
-  const filter: Record<string, unknown> = {
-    _id: { $ne: id },
-    profileVisibility: { $ne: "private" },
-  };
-  if (search) filter.$or = [
-    { name: { $regex: search, $options: "i" } },
-    { college: { $regex: search, $options: "i" } },
+  const storedConnections = await Connection.find({
+    $or: [{ requester: id }, { recipient: id }],
+  }).select("_id requester recipient status updatedAt").lean();
+  const relationships = effectiveConnectionsByStudent(
+    storedConnections.map((connection): StudentConnectionRecord => ({
+      id: connection._id.toString(),
+      status: connection.status,
+      requester: connection.requester.toString(),
+      recipient: connection.recipient.toString(),
+      updatedAt: connection.updatedAt.getTime(),
+    })),
+    id
+  );
+  const acceptedStudentIds = [...relationships]
+    .filter(([, relationship]) => relationship.status === "accepted")
+    .map(([studentId]) => studentId);
+  const filters: Record<string, unknown>[] = [
+    { _id: { $ne: id } },
+    {
+      $or: [
+        { profileVisibility: "public" },
+        { profileVisibility: { $exists: false } },
+        { profileVisibility: null },
+        { profileVisibility: "connections", _id: { $in: acceptedStudentIds } },
+      ],
+    },
   ];
-  if (degree) filter.degree = degree;
-  if (department) filter.dept = department;
-  if (skills) filter.skills = { $in: skills.split(",").map((value) => value.trim()).filter(Boolean) };
-  const users = await User.find(filter).limit(50).sort({ updatedAt: -1 });
+  if (search) filters.push({
+    $or: [
+      { name: { $regex: search, $options: "i" } },
+      { college: { $regex: search, $options: "i" } },
+    ],
+  });
+  if (degree) filters.push({ degree });
+  if (department) filters.push({ dept: department });
+  if (skills) filters.push({ skills: { $in: skills.split(",").map((value) => value.trim()).filter(Boolean) } });
+  const users = await User.find({ $and: filters }).limit(50).sort({ updatedAt: -1 });
   res.json({ message: "Students loaded.", users: users.map(publicStudent) });
 });
 
