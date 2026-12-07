@@ -72,7 +72,7 @@ try {
   });
   registerRealtimeMessaging(io);
   httpServer.listen(PORT, () => {
-    console.log(`🚀 VV Login is running at http://localhost:${PORT}`);
+    console.log(`🚀 VV Login is running at http://bshraddha.duckdns.org:${PORT}`);
   });
 } catch (err) {
   const message = err instanceof Error ? err.message : String(err);

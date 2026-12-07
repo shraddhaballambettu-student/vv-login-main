@@ -7,7 +7,7 @@ export default defineConfig({
   envPrefix: "VITE_",
   server: {
     proxy: {
-      "/api": "http://localhost:3000",
+      "/api": "http://bshraddha.duckdns.org:3000",
     },
   },
 });

@@ -20,6 +20,7 @@
     "mongoose": "^9.13.1",
     "multer": "^2.5.0",
     "nodemailer": "^7.0.10",
+    "pdfjs-dist": "^4.10.38",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "socket.io": "^4.8.4",
