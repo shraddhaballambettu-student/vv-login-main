@@ -64,7 +64,7 @@ describe("official opportunity source parsers", () => {
     expect(parseAicteInternships({}, new Date())).toEqual([]);
     expect(parseAicteInternships({ items: "invalid" }, new Date())).toEqual([]);
   });
-  test("parses only verified and open AICTE internships with safe official detail links", () => {
+  test("parses verified AICTE internships and records official closures", () => {
     const now = new Date("2026-12-07T00:00:00+05:30");
     const data = {
       items: [
@@ -104,7 +104,7 @@ describe("official opportunity source parsers", () => {
 
     const postings = parseAicteInternships(data, now);
 
-    expect(postings).toHaveLength(1);
+    expect(postings).toHaveLength(2);
     expect(postings[0].title).toBe("Software Developer Intern");
     expect(postings[0].type).toBe("internship");
     expect(postings[0].status).toBe("open");
@@ -119,6 +119,8 @@ describe("official opportunity source parsers", () => {
     expect(postings[0].branches).toEqual(["Computer Science"]);
     expect(postings[0].graduationYears).toEqual([2027, 2028]);
     expect(postings[0].requiredSkills).toEqual(["TypeScript", "React"]);
+    expect(postings[1].sourceKey).toBe("aicte-internship:closed");
+    expect(postings[1].status).toBe("closed");
   });
 
   test("keeps expired or undated AICTE internships out of open status", () => {

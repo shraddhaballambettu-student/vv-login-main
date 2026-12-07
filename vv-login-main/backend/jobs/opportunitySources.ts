@@ -298,7 +298,13 @@ export function parseAicteInternships(data: unknown, now: Date): DiscoveredOppor
     const title = typeof item.title === "string" ? item.title.trim() : "";
     const organization = typeof item.organization === "string" ? item.organization.trim() : "";
 
-    if (!id || !title || !organization || item.verified !== true || item.isOpen !== true) continue;
+    if (
+      !id ||
+      !title ||
+      !organization ||
+      item.verified !== true ||
+      typeof item.isOpen !== "boolean"
+    ) continue;
 
     const detailUrl = officialUrl(
       `/internships/${encodeURIComponent(id)}`,
@@ -340,7 +346,7 @@ export function parseAicteInternships(data: unknown, now: Date): DiscoveredOppor
         : undefined,
       applicationDeadline: deadline,
       publishedAt: postedAt,
-      status: applicationStatus(deadline, now),
+      status: item.isOpen ? applicationStatus(deadline, now) : "closed",
       eligibilitySummary:
         "The AICTE portal marks this listing as verified. Review the official detail page for qualifications, terms, and application instructions; eligibility is not independently inferred.",
     });

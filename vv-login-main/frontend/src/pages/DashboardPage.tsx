@@ -45,6 +45,23 @@ interface OpportunityNotificationItem {
   opportunity?: CareerOpportunity | null;
 }
 
+interface OpportunitySyncRunSummary {
+  _id: string;
+  startedAt: string;
+  status: string;
+  sourcesChecked: number;
+  successfulSources: number;
+  manualVerificationSources: number;
+  opportunitiesDiscovered: number;
+  newOpportunities: number;
+  verificationFailures: number;
+  expiredOpportunities: number;
+  inAppNotifications: number;
+  emailsSent: number;
+  emailFailures: number;
+  failedSources: Array<{ sourceName: string; url: string; error: string }>;
+}
+
 interface OpportunityMonitorStatus {
   lastSuccessfulUpdateAt?: string | null;
   nextScheduledAt?: string;
@@ -56,6 +73,7 @@ interface OpportunityMonitorStatus {
     mode: "automatic" | "manual-verification";
     manualReason?: string | null;
     enabled: boolean;
+    lastSuccessfulSyncAt?: string | null;
     lastCheck?: {
       status: string;
       checkedAt?: string;
@@ -64,7 +82,7 @@ interface OpportunityMonitorStatus {
       message?: string;
     } | null;
   }>;
-  recentRuns?: Array<Record<string, unknown>>;
+  recentRuns?: OpportunitySyncRunSummary[];
 }
 
 type OpportunitySourceCategory =
@@ -1243,9 +1261,18 @@ export default function DashboardPage({ initialUser }: { initialUser: PublicUser
                           ].map(([label, count]) => <span key={String(label)}><strong>{String(count ?? 0)}</strong>{String(label)}</span>)}
                         </div>
                       )}
-                      {Array.isArray(opportunityMonitor.recentRuns?.[0]?.failedSources) && (opportunityMonitor.recentRuns?.[0]?.failedSources as Array<{ sourceName: string; error: string }>).length > 0 && (
+                      {opportunityMonitor.recentRuns?.some((run) => run.status === "failed" || run.failedSources.length > 0) && (
                         <ul className="opportunity-source-errors">
-                          {(opportunityMonitor.recentRuns?.[0]?.failedSources as Array<{ sourceName: string; error: string }>).map((failed) => <li key={failed.sourceName}>{failed.sourceName}: {failed.error}</li>)}
+                          {opportunityMonitor.recentRuns.slice(0, 5)
+                            .filter((run) => run.status === "failed" || run.failedSources.length > 0)
+                            .map((run) => (
+                              <li key={run._id}>
+                                {formatOpportunityDate(run.startedAt)} · {run.status}
+                                {run.failedSources.length > 0
+                                  ? ` — ${run.failedSources.map((failed) => `${failed.sourceName}: ${failed.error}`).join("; ")}`
+                                  : " — sync failed; check the scheduled job logs."}
+                              </li>
+                            ))}
                         </ul>
                       )}
                     </>
@@ -1278,6 +1305,9 @@ export default function DashboardPage({ initialUser }: { initialUser: PublicUser
                               {source.enabled ? (source.lastCheck?.status ?? "pending daily check") : "monitoring disabled"}
                               {source.lastCheck?.httpStatus ? ` · HTTP ${source.lastCheck.httpStatus}` : ""}
                               {source.lastCheck?.checkedAt ? ` · Checked ${formatOpportunityDate(source.lastCheck.checkedAt)}` : ""}
+                            </small>
+                            <small>
+                              Last successful sync: {source.lastSuccessfulSyncAt ? formatOpportunityDate(source.lastSuccessfulSyncAt) : "Never"}
                             </small>
                             {(source.lastCheck?.message || source.manualReason) && <p>{source.lastCheck?.message || source.manualReason}</p>}
                           </div>

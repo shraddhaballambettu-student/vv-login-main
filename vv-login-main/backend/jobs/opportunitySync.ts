@@ -191,7 +191,7 @@ function requestPinnedAddress(
   });
 }
 
-async function requestOfficialUrl(urlValue: string, hosts: string[], timeoutMs: number): Promise<OfficialResponse> {
+async function requestOfficialUrlOnce(urlValue: string, hosts: string[], timeoutMs: number): Promise<OfficialResponse> {
   const deadline = Date.now() + timeoutMs;
   let url = new URL(urlValue);
   for (let redirects = 0; ; redirects += 1) {
@@ -213,6 +213,36 @@ async function requestOfficialUrl(urlValue: string, hosts: string[], timeoutMs: 
     } catch {
       throw new Error("Official source returned an invalid redirect destination.");
     }
+  }
+}
+
+export function isRetryableSourceError(error: unknown): boolean {
+  const code = typeof error === "object" && error !== null && "code" in error
+    ? error.code
+    : undefined;
+  if (typeof code === "string" && [
+    "ECONNRESET",
+    "ETIMEDOUT",
+    "EAI_AGAIN",
+    "SERVFAIL",
+    "ESOCKETTIMEDOUT",
+  ].includes(code)) return true;
+  return error instanceof Error && /timed out|response was interrupted|DNS lookup failed/i.test(error.message);
+}
+
+export function isRetryableHttpStatus(status: number): boolean {
+  return status === 408 || status === 425 || status === 429 || status >= 500;
+}
+
+async function requestOfficialUrl(urlValue: string, hosts: string[], timeoutMs: number): Promise<OfficialResponse> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const response = await requestOfficialUrlOnce(urlValue, hosts, timeoutMs);
+      if (!isRetryableHttpStatus(response.status) || attempt >= 2) return response;
+    } catch (error) {
+      if (!isRetryableSourceError(error) || attempt >= 2) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
   }
 }
 
@@ -477,6 +507,9 @@ async function upsertOpportunity(candidate: DiscoveredOpportunity, now: Date): P
     sourceVerifiedAt: now,
   };
   const existing = await Opportunity.findOne({ sourceKey: candidate.sourceKey });
+  if (existing && ["open", "upcoming"].includes(existing.status) && candidate.status === "verification-required") {
+    return { opportunity: existing, isNew: false, changed: false };
+  }
   if (!existing) {
     try {
       const opportunity = await Opportunity.create({
@@ -592,7 +625,31 @@ let candidates: DiscoveredOpportunity[];
 if (source.jsonParser) {
   const checked = await fetchOfficialJson(source.url, source.hosts);
   httpStatus = checked.httpStatus;
+
   candidates = source.jsonParser(checked.data, now);
+
+  if (source.id === "aicte-internship-catalogue") {
+    const payload = checked.data as { totalPages?: unknown };
+    const totalPages = payload.totalPages;
+
+    if (
+      typeof totalPages !== "number" ||
+      !Number.isInteger(totalPages) ||
+      totalPages < 1 ||
+      totalPages > 50
+    ) {
+      throw new Error("AICTE returned an invalid pagination count.");
+    }
+
+    for (let page = 2; page <= totalPages; page += 1) {
+      const pageUrl = new URL(source.url);
+      pageUrl.searchParams.set("page", String(page));
+
+      const nextPage = await fetchOfficialJson(pageUrl.toString(), source.hosts);
+      httpStatus = nextPage.httpStatus;
+      candidates.push(...source.jsonParser(nextPage.data, now));
+    }
+  }
 } else if (source.parser) {
   const checked = await fetchOfficialPage(source.url, source.hosts);
   httpStatus = checked.httpStatus;

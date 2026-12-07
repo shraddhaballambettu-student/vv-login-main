@@ -78,6 +78,13 @@ async function sourceList() {
   const configById = new Map(configs.map((config) => [config.sourceId, config]));
   const recentRun = await OpportunitySyncRun.findOne().sort({ startedAt: -1 }).select("sourceResults").lean();
   const checkById = new Map((recentRun?.sourceResults ?? []).map((check) => [check.sourceId, check]));
+  const successfulChecks = await OpportunitySyncRun.aggregate<{ _id: string; checkedAt: Date }>([
+    { $unwind: "$sourceResults" },
+    { $match: { "sourceResults.status": "success", "sourceResults.checkedAt": { $exists: true } } },
+    { $sort: { "sourceResults.checkedAt": -1 } },
+    { $group: { _id: "$sourceResults.sourceId", checkedAt: { $first: "$sourceResults.checkedAt" } } },
+  ]);
+  const successfulCheckById = new Map(successfulChecks.map((check) => [check._id, check.checkedAt]));
   const builtInIds = new Set(officialOpportunitySources.map((source) => source.id));
   const builtIn = officialOpportunitySources.map((source) => {
     const config = configById.get(source.id);
@@ -91,6 +98,7 @@ async function sourceList() {
       manualReason: source.manualReason ?? null,
       enabled: config?.enabled ?? true,
       lastCheck: check ?? null,
+      lastSuccessfulSyncAt: successfulCheckById.get(source.id) ?? null,
     };
   });
   const custom = configs
@@ -104,14 +112,17 @@ async function sourceList() {
       manualReason: config.manualReason ?? "A source-specific parser must be validated before listings can be imported.",
       enabled: config.enabled,
       lastCheck: checkById.get(config.sourceId) ?? null,
+      lastSuccessfulSyncAt: successfulCheckById.get(config.sourceId) ?? null,
     }));
   return [...builtIn, ...custom];
 }
 
 router.get("/admin/opportunities/status", async (req, res) => {
   if (!await requireOpportunityAdmin(req, res)) return;
-  const recentRuns = await OpportunitySyncRun.find().sort({ startedAt: -1 }).limit(20).lean();
-  const latestSuccessful = recentRuns.find((run) => run.successfulSources > 0);
+  const [recentRuns, latestSuccessful] = await Promise.all([
+    OpportunitySyncRun.find().sort({ startedAt: -1 }).limit(20).lean(),
+    OpportunitySyncRun.findOne({ successfulSources: { $gt: 0 } }).sort({ finishedAt: -1 }).select("finishedAt").lean(),
+  ]);
   res.json({
     message: "Opportunity sync monitoring loaded.",
     status: {

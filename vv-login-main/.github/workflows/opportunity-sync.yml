@@ -26,9 +26,11 @@ jobs:
           bun-version: latest
 
       - name: Install dependencies
+        working-directory: vv-login-main
         run: bun install --frozen-lockfile
 
       - name: Synchronize official listings
+        working-directory: vv-login-main
         run: bun run opportunities:sync
         env:
           MONGODB_URI: ${{ secrets.MONGODB_URI }}

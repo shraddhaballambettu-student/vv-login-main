@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
+  isRetryableHttpStatus,
+  isRetryableSourceError,
   isAllowedOfficialUrl,
   isPubliclyRoutableAddress,
 } from "./opportunitySync";
@@ -61,5 +63,14 @@ describe("opportunity source request safety", () => {
     expect(isPubliclyRoutableAddress("8.8.8.8")).toBe(true);
     expect(isPubliclyRoutableAddress("1.1.1.1")).toBe(true);
     expect(isPubliclyRoutableAddress("2606:4700:4700::1111")).toBe(true);
+  });
+
+  test("retries temporary network and service failures but not permanent errors", () => {
+    expect(isRetryableSourceError(Object.assign(new Error("Connection reset"), { code: "ECONNRESET" }))).toBe(true);
+    expect(isRetryableSourceError(new Error("Official source request timed out."))).toBe(true);
+    expect(isRetryableSourceError(new Error("Official source returned invalid JSON."))).toBe(false);
+    expect(isRetryableHttpStatus(429)).toBe(true);
+    expect(isRetryableHttpStatus(503)).toBe(true);
+    expect(isRetryableHttpStatus(404)).toBe(false);
   });
 });
